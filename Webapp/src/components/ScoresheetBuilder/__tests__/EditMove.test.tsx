@@ -47,6 +47,27 @@ describe("EditMove", () => {
 		expect(nameInput).toHaveValue("New Move Name")
 	})
 
+	it("handles Timed direction changes correctly", async () => {
+		const user = userEvent.setup()
+		render(<TestWrapper />)
+
+		await user.click(screen.getByRole("combobox"))
+		await user.click(screen.getByRole("option", { name: "Timed" }))
+
+		// Reverse points are meaningless for a timed move, and F/L is the rate.
+		const brInput = screen.getByLabelText("B/R")
+		expect(brInput).toBeDisabled()
+		expect(brInput).toHaveValue("0")
+		expect(screen.getByLabelText("Per second")).toHaveValue("3")
+		expect(screen.queryByLabelText("F/L")).not.toBeInTheDocument()
+
+		await user.click(screen.getByRole("combobox"))
+		await user.click(screen.getByRole("option", { name: "L/R" }))
+
+		expect(brInput).toBeEnabled()
+		expect(screen.getByLabelText("F/L")).toBeInTheDocument()
+	})
+
 	it("handles Single direction changes correctly", async () => {
 		const user = userEvent.setup()
 		render(<TestWrapper />)

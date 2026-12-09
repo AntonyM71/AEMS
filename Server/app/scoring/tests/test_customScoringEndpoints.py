@@ -2,7 +2,7 @@ import asyncio
 import json
 import time
 import uuid
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
 import pytest
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.scoring.customScoringEndpoints import (
     ScoredMovesAndBonusesResponse,
     UpdatedRideMetaData,
+    _load_multipliers,
     assemble_phase_scores,
     check_run_is_locked,
     copy_message_to_db,
@@ -37,6 +38,7 @@ from db.models import (
     AthleteHeat,
     Event,
     Phase,
+    RunMultiplier,
     RunStatus,
     ScoredBonuses,
     ScoredMoves,
@@ -44,6 +46,20 @@ from db.models import (
 
 # Create a type alias to ensure the import is used
 ResponseType = ScoredMovesAndBonusesResponse
+
+
+def _route_multiplier_queries(
+    mock_db_session: Session, rows: list[RunMultiplier]
+) -> None:
+    """Send `query(RunMultiplier)` to `rows`; every other model keeps the default."""
+    default = mock_db_session.query.return_value
+    multipliers = MagicMock()
+    multipliers.join.return_value = multipliers
+    multipliers.filter.return_value = multipliers
+    multipliers.all.return_value = rows
+    mock_db_session.query.side_effect = lambda model: (
+        multipliers if model is RunMultiplier else default
+    )
 
 
 @pytest.fixture
@@ -205,6 +221,19 @@ def test_get_athlete_moves_and_bonuses(mock_db_session: Session) -> None:
 
     # Reset query for moves since both queries use the same mock
     mock_db_session.query.reset_mock()
+    _route_multiplier_queries(
+        mock_db_session,
+        [
+            RunMultiplier(
+                heat_id=UUID("8fa0fe12-12e3-4020-892a-ffffe96f676d"),
+                athlete_id=UUID("c7476320-6c48-11ee-b962-0242ac120002"),
+                phase_id=UUID("942e908e-b074-48b7-926a-59b9dd214dc7"),
+                run_number=1,
+                judge_id="meg",
+                multiplier=1.8,
+            )
+        ],
+    )
 
     # Call the function
     result = get_athlete_moves_and_bonuses(
@@ -223,6 +252,7 @@ def test_get_athlete_moves_and_bonuses(mock_db_session: Session) -> None:
     assert result.moves[0].move_id == mock_db_moves[0].move_id
     assert result.bonuses[0].id == mock_db_bonuses[0].id
     assert result.bonuses[0].bonus_id == mock_db_bonuses[0].bonus_id
+    assert result.mystery_multipliers == {"meg": 1.8}
 
 
 def test_get_athlete_moves_and_bonuses_without_judge_id(
@@ -268,6 +298,7 @@ def test_get_athlete_moves_and_bonuses_without_judge_id(
     # Configure mock database responses for bonuses
     bonuses_query = mock_db_session.query.return_value
     bonuses_query.filter.return_value.all.return_value = mock_db_bonuses
+    _route_multiplier_queries(mock_db_session, [])
 
     # Call the function without judge_id
     result = get_athlete_moves_and_bonuses(
@@ -1120,3 +1151,177 @@ def test_copy_message_to_db_upserts_on_the_run_key(
     }
     assert compiled.params["locked"] is True
     assert compiled.params["did_not_start"] is True
+
+
+@pytest.mark.parametrize("value", [None, 1.0, 1.1, 1.5, 1.6, 2.0])
+def test_a_multiplier_that_is_a_tenth_from_one_to_two_is_accepted(
+    value: float | None,
+) -> None:
+    request = AddUpdateScoredMovesRequest(
+        moves=[],
+        bonuses=[],
+        request_id=_v7(1_700_000_000_000),
+        mystery_multiplier=value,
+    )
+
+    assert request.mystery_multiplier == value
+
+
+@pytest.mark.parametrize("value", [0.9, 2.1, 1.55, 0.0, -1.0, 3.0])
+def test_a_multiplier_outside_one_to_two_in_tenths_is_rejected(value: float) -> None:
+    with pytest.raises(ValueError, match="whole tenth"):
+        AddUpdateScoredMovesRequest(
+            moves=[],
+            bonuses=[],
+            request_id=_v7(1_700_000_000_000),
+            mystery_multiplier=value,
+        )
+
+
+def _timed_move_request(seconds: int) -> AddUpdateScoredMovesRequest:
+    ride = {
+        "heat_id": uuid.uuid4(),
+        "athlete_id": uuid.uuid4(),
+        "phase_id": uuid.uuid4(),
+        "run_number": 0,
+        "judge_id": "1",
+    }
+    return AddUpdateScoredMovesRequest(
+        moves=[
+            {
+                "id": uuid.uuid4(),
+                "move_id": uuid.uuid4(),
+                "direction": "T",
+                "seconds": seconds,
+                **ride,
+            }
+        ],
+        bonuses=[],
+        request_id=_v7(1_700_000_000_000),
+    )
+
+
+def test_a_timed_instance_of_sixty_seconds_is_accepted() -> None:
+    assert _timed_move_request(60).moves[0].seconds == 60
+
+
+def test_a_timed_instance_over_sixty_seconds_is_rejected() -> None:
+    with pytest.raises(ValueError, match="less than or equal to 60"):
+        _timed_move_request(61)
+
+
+async def _submit(mock_db_session: Session, multiplier: float | None) -> list:
+    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
+    mock_db_session.query.return_value.filter.return_value.first.return_value = None
+    mock_db_session.execute.return_value.first.return_value = (_v7(1_700_000_000_001),)
+    request = AddUpdateScoredMovesRequest(
+        moves=[],
+        bonuses=[],
+        request_id=_v7(1_700_000_000_001),
+        mystery_multiplier=multiplier,
+    )
+    with (
+        patch("app.scoring.customScoringEndpoints.sio.emit"),
+        patch(
+            "app.scoring.customScoringEndpoints.get_moves_from_server"
+        ) as mock_get_moves,
+    ):
+        mock_get_moves.return_value = {"heat_id": heat_id}
+        await update_athlete_score(
+            heat_id=heat_id,
+            athlete_id=athlete_id,
+            run_number="1",
+            judge_id=judge_id,
+            phase_id=phase_id,
+            scored_moves_list=request,
+            db=mock_db_session,
+        )
+    return [judge_id, mock_db_session.add.call_args_list]
+
+
+@pytest.mark.asyncio
+async def test_a_submitted_multiplier_is_stored_under_the_submitting_judge(
+    mock_db_session: Session,
+) -> None:
+    judge_id, adds = await _submit(mock_db_session, 1.8)
+
+    (stored,) = (c.args[0] for c in adds if isinstance(c.args[0], RunMultiplier))
+    assert (stored.judge_id, stored.multiplier, stored.run_number) == (
+        judge_id,
+        1.8,
+        "1",
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_submission_without_a_multiplier_stores_none(
+    mock_db_session: Session,
+) -> None:
+    _judge_id, adds = await _submit(mock_db_session, None)
+
+    assert not [c for c in adds if isinstance(c.args[0], RunMultiplier)]
+    assert mock_db_session.commit.called
+
+
+@pytest.mark.asyncio
+async def test_a_locked_run_rejects_a_changed_multiplier(
+    mock_db_session: Session,
+) -> None:
+    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
+    mock_db_session.query.return_value.filter.return_value.first.return_value = (
+        RunStatus(
+            heat_id=heat_id,
+            athlete_id=athlete_id,
+            run_number=1,
+            phase_id=phase_id,
+            locked=True,
+            did_not_start=False,
+        )
+    )
+    request = AddUpdateScoredMovesRequest(
+        moves=[],
+        bonuses=[],
+        request_id=_v7(9_999_999_999_999),
+        mystery_multiplier=2.0,
+    )
+
+    with (
+        patch("app.scoring.customScoringEndpoints.sio.emit"),
+        pytest.raises(HTTPException) as exc_info,
+    ):
+        await update_athlete_score(
+            heat_id=heat_id,
+            athlete_id=athlete_id,
+            run_number="1",
+            judge_id=judge_id,
+            phase_id=phase_id,
+            scored_moves_list=request,
+            db=mock_db_session,
+        )
+
+    assert exc_info.value.status_code == 409
+    assert not mock_db_session.add.called
+    assert not mock_db_session.commit.called
+
+
+def test_loaded_multipliers_are_keyed_by_athlete_run_and_judge(
+    mock_db_session: Session,
+) -> None:
+    athlete_id = UUID("c7476320-6c48-11ee-b962-0242ac120002")
+    _route_multiplier_queries(
+        mock_db_session,
+        [
+            RunMultiplier(
+                heat_id=uuid.uuid4(),
+                athlete_id=athlete_id,
+                phase_id=uuid.uuid4(),
+                run_number=1,
+                judge_id="meg",
+                multiplier=1.4,
+            )
+        ],
+    )
+
+    got = _load_multipliers(mock_db_session, RunMultiplier.heat_id == uuid.uuid4())
+
+    assert got == {(athlete_id, 1, "meg"): 1.4}

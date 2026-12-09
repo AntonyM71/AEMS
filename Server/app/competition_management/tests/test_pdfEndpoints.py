@@ -616,3 +616,72 @@ def test_heat_pdf_exception(
     assert exc_info.value.status_code == 500, (
         f"heat_pdf DB error should raise HTTP 500, got {exc_info.value.status_code}"
     )
+
+
+def test_phase_results_pdf_prints_the_multiplied_run_score_for_a_squirt_run(
+    mock_phase: MagicMock,
+) -> None:
+    from app.competition_management.pdfEndpoints import (
+        BrandPDF,
+        build_phase_pdf_content,
+    )
+    from app.scoring.scoring_logic import (
+        AthleteMovesWithJudgeInfo,
+        AvailableMoves,
+        PydanticScoredMovesResponse,
+        calculate_heat_scores,
+        organise_moves_by_athlete_run_judge,
+    )
+
+    athlete_id, move_id = uuid.uuid4(), uuid.uuid4()
+    split_wheel = AvailableMoves(
+        id=move_id,
+        sheet_id=uuid.uuid4(),
+        name="Split Wheel",
+        fl_score=50,
+        rb_score=50,
+        direction="LR",
+    )
+    scored = PydanticScoredMovesResponse(
+        id=uuid.uuid4(),
+        move_id=move_id,
+        heat_id=uuid.uuid4(),
+        phase_id=uuid.uuid4(),
+        athlete_id=athlete_id,
+        run_number=0,
+        judge_id="1",
+        direction="L",
+    )
+    organised = organise_moves_by_athlete_run_judge(
+        [scored], [], multipliers={(athlete_id, 0, "1"): 1.6}
+    )
+    [athlete_scores] = calculate_heat_scores(
+        athlete_moves_list=[
+            AthleteMovesWithJudgeInfo(**organised[0].model_dump(), number_of_judges=1)
+        ],
+        available_moves=[split_wheel],
+        available_bonuses=[],
+        run_statuses=[],
+        scoring_runs=1,
+    )
+    phase_scores = PhaseScoresResponse(
+        phase_id=str(uuid.uuid4()),
+        scores=[
+            AthleteScoresWithAthleteInfo(
+                **athlete_scores.model_dump(),
+                first_name="Jo",
+                last_name="Rivera",
+                bib_number=1,
+            )
+        ],
+    )
+    mock_phase.number_of_runs = 1
+    pdf = BrandPDF()
+    pdf.set_compression(False)
+
+    build_phase_pdf_content(pdf, mock_phase, phase_scores)
+
+    printed = bytes(pdf.output())
+    assert b"(80.0)" in printed
+    assert b"(80.00)" in printed
+    assert b"(50.0)" not in printed

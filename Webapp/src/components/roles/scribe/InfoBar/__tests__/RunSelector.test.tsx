@@ -31,6 +31,7 @@ describe("RunSelector", () => {
 				selectedRun: 0,
 				scoredMoves: [],
 				scoredBonuses: [],
+				mysteryMultiplier: 1,
 				currentMove: "",
 				userRole: ""
 			},
@@ -60,6 +61,7 @@ describe("RunSelector", () => {
 					selectedRun: 0,
 					scoredMoves: [],
 					scoredBonuses: [],
+					mysteryMultiplier: 1,
 					currentMove: "",
 					userRole: "",
 					...scoreOverrides

@@ -254,6 +254,254 @@ describe("HeadJudge", () => {
 		expect(screen.getAllByText("Cartwheel")).toHaveLength(2)
 	})
 
+	it("shows each judge's recorded depth beside their multiplied total", async () => {
+		server.use(
+			http.get("/api/availablemoves", () =>
+				HttpResponse.json([
+					{
+						id: "test-move-1",
+						name: "Cartwheel",
+						fl_score: 10,
+						rb_score: 20,
+						direction: "LR",
+						sheet_id: "sheet-1"
+					}
+				])
+			),
+			http.get("/api/scoresheet", () =>
+				HttpResponse.json([
+					{
+						id: "sheet-1",
+						name: "Squirt",
+						uses_mystery_multiplier: true
+					}
+				])
+			),
+			http.get("/api/getHeatInfo/:heatId/phase", () =>
+				HttpResponse.json([
+					{
+						id: "phase-1",
+						event_id: "event-1",
+						name: "Final",
+						number_of_runs: 2,
+						number_of_runs_for_score: 2,
+						number_of_judges: 2,
+						scoresheet: "sheet-1"
+					}
+				])
+			)
+		)
+		const currentScores = (
+			judge: number,
+			direction: string,
+			depths: Record<string, number>
+		) => ({
+			heat_id: "heat-1",
+			athlete_id: "athlete-1",
+			run_number: 1,
+			phase_id: "phase-1",
+			judge_id: judge,
+			movesAndBonuses: {
+				moves: [
+					{
+						id: `m-j${judge}`,
+						move_id: "test-move-1",
+						heat_id: "heat-1",
+						run_number: 1,
+						phase_id: "phase-1",
+						judge_id: String(judge),
+						athlete_id: "athlete-1",
+						direction
+					}
+				],
+				bonuses: [],
+				mystery_multipliers: depths
+			}
+		})
+		renderWithProviders(<HeadJudge />, {
+			store: makeStore(competitionsWithHeat)
+		})
+		await screen.findByTestId("head-judge-page")
+		await waitFor(() =>
+			expect(socketHub.openCount("current_scores")).toBeGreaterThan(0)
+		)
+
+		// Judge 1 scores a move worth 10 at depth 1.4; judge 2 one worth 20 at 1.8.
+		act(() => {
+			socketHub.emit(
+				"current_scores",
+				"current_scores",
+				currentScores(1, "L", { 1: 1.4 })
+			)
+			socketHub.emit(
+				"current_scores",
+				"current_scores",
+				currentScores(2, "R", { 2: 1.8 })
+			)
+		})
+
+		expect(await screen.findByText("10 × 1.4")).toBeInTheDocument()
+		expect(screen.getByText("20 × 1.8")).toBeInTheDocument()
+		await waitFor(() =>
+			expect(screen.getByTestId("final-score-value")).toHaveTextContent(
+				"25.00"
+			)
+		)
+	})
+
+	it("shows depths and multiplied totals already recorded when the screen opens", async () => {
+		const recorded = (judge: number, direction: string) => ({
+			id: `m-j${judge}`,
+			move_id: "test-move-1",
+			heat_id: "heat-1",
+			run_number: 1,
+			phase_id: "phase-1",
+			judge_id: String(judge),
+			athlete_id: "athlete-1",
+			direction
+		})
+		server.use(
+			http.get("/api/availablemoves", () =>
+				HttpResponse.json([
+					{
+						id: "test-move-1",
+						name: "Cartwheel",
+						fl_score: 10,
+						rb_score: 20,
+						direction: "LR",
+						sheet_id: "sheet-1"
+					}
+				])
+			),
+			http.get("/api/scoresheet", () =>
+				HttpResponse.json([
+					{
+						id: "sheet-1",
+						name: "Squirt",
+						uses_mystery_multiplier: true
+					}
+				])
+			),
+			http.get("/api/getHeatInfo/:heatId/phase", () =>
+				HttpResponse.json([
+					{
+						id: "phase-1",
+						event_id: "event-1",
+						name: "Final",
+						number_of_runs: 2,
+						number_of_runs_for_score: 2,
+						number_of_judges: 2,
+						scoresheet: "sheet-1"
+					}
+				])
+			),
+			http.get(
+				"/api/getAthleteMovesAndBonuses/:heatId/:athleteId/:runNumber",
+				() =>
+					HttpResponse.json({
+						moves: [recorded(1, "L"), recorded(2, "R")],
+						bonuses: [],
+						mystery_multipliers: { 1: 1.4, 2: 1.8 }
+					})
+			)
+		)
+
+		renderWithProviders(<HeadJudge />, {
+			store: makeStore(competitionsWithHeat)
+		})
+
+		expect(await screen.findByText("10 × 1.4")).toBeInTheDocument()
+		expect(screen.getByText("20 × 1.8")).toBeInTheDocument()
+		await waitFor(() =>
+			expect(screen.getByTestId("final-score-value")).toHaveTextContent(
+				"25.00"
+			)
+		)
+	})
+
+	it("drops a judge's depth when they clear it", async () => {
+		server.use(
+			http.get("/api/availablemoves", () =>
+				HttpResponse.json([
+					{
+						id: "test-move-1",
+						name: "Cartwheel",
+						fl_score: 10,
+						rb_score: 20,
+						direction: "LR",
+						sheet_id: "sheet-1"
+					}
+				])
+			),
+			http.get("/api/scoresheet", () =>
+				HttpResponse.json([
+					{
+						id: "sheet-1",
+						name: "Squirt",
+						uses_mystery_multiplier: true
+					}
+				])
+			),
+			http.get("/api/getHeatInfo/:heatId/phase", () =>
+				HttpResponse.json([
+					{
+						id: "phase-1",
+						event_id: "event-1",
+						name: "Final",
+						number_of_runs: 2,
+						number_of_runs_for_score: 2,
+						number_of_judges: 1,
+						scoresheet: "sheet-1"
+					}
+				])
+			)
+		)
+		const send = (depths: Record<string, number>) =>
+			act(() =>
+				socketHub.emit("current_scores", "current_scores", {
+					heat_id: "heat-1",
+					athlete_id: "athlete-1",
+					run_number: 1,
+					phase_id: "phase-1",
+					judge_id: 1,
+					movesAndBonuses: {
+						moves: [
+							{
+								id: "m-j1",
+								move_id: "test-move-1",
+								heat_id: "heat-1",
+								run_number: 1,
+								phase_id: "phase-1",
+								judge_id: "1",
+								athlete_id: "athlete-1",
+								direction: "L"
+							}
+						],
+						bonuses: [],
+						mystery_multipliers: depths
+					}
+				})
+			)
+		renderWithProviders(<HeadJudge />, {
+			store: makeStore(competitionsWithHeat)
+		})
+		await screen.findByTestId("head-judge-page")
+		await waitFor(() =>
+			expect(socketHub.openCount("current_scores")).toBeGreaterThan(0)
+		)
+
+		send({ 1: 1.6 })
+		expect(await screen.findByText("10 × 1.6")).toBeInTheDocument()
+
+		send({})
+		expect(await screen.findByText("10 × 1.0")).toBeInTheDocument()
+		await waitFor(() =>
+			expect(screen.getByTestId("final-score-value")).toHaveTextContent(
+				"10.00"
+			)
+		)
+	})
+
 	it("stops re-rendering when the paddler has no scoresheet to score against", async () => {
 		server.use(
 			http.get("/api/getHeatInfo/:heatId", () =>

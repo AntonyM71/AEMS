@@ -115,12 +115,14 @@ const useJudgeScores = (
 				bonuses:
 					streamMoveData?.bonuses?.filter(
 						(b) => b.judge_id === jid
-					) ?? []
+					) ?? [],
+				mystery_multipliers: streamMoveData?.mystery_multipliers
 			}
 			allJudgeScores[jid] = calculateMoveAndBonusScore(
 				judgeData,
 				availableMoves,
-				availableBonuses
+				availableBonuses,
+				jid
 			)
 			allJudgeMoveAndBonusData[jid] = judgeData
 		})
@@ -520,17 +522,20 @@ export default ({
 	)
 }
 
+/** One judge's total for the run, with that judge's recorded depth applied. */
 export const calculateMoveAndBonusScore = (
 	data: ScoredMovesAndBonusesResponse,
 
 	availableMoves: movesType[],
-	availableBonuses: AvailableBonusType[]
+	availableBonuses: AvailableBonusType[],
+	judgeId?: string
 ): number => {
 	const score = calculateSingleJudgeRunScore(
 		convertListToScoredMovesType(data.moves),
 		convertListToScoredBonusType(data.bonuses),
 		availableMoves,
-		availableBonuses
+		availableBonuses,
+		(judgeId && data.mystery_multipliers?.[judgeId]) || 1
 	).score
 
 	return score

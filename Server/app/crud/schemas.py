@@ -224,10 +224,12 @@ class RunStatusResponse(BaseModel):
 class ScoreSheetCreate(BaseModel):
     id: UUID | None = None
     name: str
+    uses_mystery_multiplier: bool = False
 
 
 class ScoreSheetResponse(BaseModel):
     id: UUID
     name: str
+    uses_mystery_multiplier: bool
 
     model_config = ConfigDict(from_attributes=True)

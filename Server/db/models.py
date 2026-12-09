@@ -6,6 +6,7 @@ from sqlalchemy import (
     Column,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     UniqueConstraint,
     text,
@@ -162,6 +163,9 @@ class ScoreSheet(ToDictMixin, Base):
         nullable=False,
     )
     name = Column(String, nullable=False)
+    uses_mystery_multiplier = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     schema = "public"
 
 
@@ -225,6 +229,7 @@ class ScoredMoves(Base):
     athlete_id = Column(UUID(as_uuid=True), ForeignKey(FK_ATHLETE_ID), nullable=False)
     athlete = relationship("Athlete", foreign_keys=[athlete_id])
     direction = Column(String, nullable=False)
+    seconds = Column(Integer, nullable=True)
     schema = "public"
 
 
@@ -288,4 +293,15 @@ class RunUpdate(Base):
     run_number = Column(Integer, primary_key=True)
     judge_id = Column(String, primary_key=True)
     request_id = Column(UUID(as_uuid=True), nullable=False)
+    schema = "public"
+
+
+class RunMultiplier(Base):
+    __tablename__ = "runMultipliers"
+    heat_id = Column(UUID(as_uuid=True), ForeignKey(FK_HEAT_ID), primary_key=True)
+    athlete_id = Column(UUID(as_uuid=True), ForeignKey(FK_ATHLETE_ID), primary_key=True)
+    phase_id = Column(UUID(as_uuid=True), ForeignKey(FK_PHASE_ID), primary_key=True)
+    run_number = Column(Integer, primary_key=True)
+    judge_id = Column(String, primary_key=True)
+    multiplier = Column(Numeric(2, 1), nullable=False)
     schema = "public"

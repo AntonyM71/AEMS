@@ -6,7 +6,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from db.client import get_transaction_session
-from db.models import AvailableBonuses, AvailableMoves, ScoredBonuses, ScoredMoves
+from db.models import (
+    AvailableBonuses,
+    AvailableMoves,
+    ScoredBonuses,
+    ScoredMoves,
+    ScoreSheet,
+)
 
 scoresheet_router = APIRouter(tags=["scoresheet"])
 
@@ -17,7 +23,7 @@ class PydanticAvailableMoves(BaseModel):
     name: str
     fl_score: int
     rb_score: int
-    direction: Literal["LR", "FB", "S"]
+    direction: Literal["LR", "FB", "S", "T"]
     display_order: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -37,6 +43,7 @@ class PydanticAvailableBonuses(BaseModel):
 class AddUpdateScoresheetRequest(BaseModel):
     moves: list[PydanticAvailableMoves] = Field(default_factory=list)
     bonuses: list[PydanticAvailableBonuses] = Field(default_factory=list)
+    uses_mystery_multiplier: bool | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -157,9 +164,7 @@ def add_update_scoresheet(
         bonus_ids_to_remove = _ids_to_remove(
             set(existing_bonuses), {bonus.id for bonus in scoresheet.bonuses}
         )
-        scored_move_ids = _referenced_ids(
-            db, ScoredMoves.move_id, move_ids_to_remove
-        )
+        scored_move_ids = _referenced_ids(db, ScoredMoves.move_id, move_ids_to_remove)
         scored_bonus_ids = _referenced_ids(
             db, ScoredBonuses.bonus_id, bonus_ids_to_remove
         )
@@ -218,3 +223,7 @@ def add_update_scoresheet(
         )
         _delete_removed(db, existing_bonuses, bonus_ids_to_remove)
         _delete_removed(db, existing_moves, move_ids_to_remove)
+        if scoresheet.uses_mystery_multiplier is not None:
+            db.query(ScoreSheet).filter(ScoreSheet.id == scoresheet_id).update(
+                {"uses_mystery_multiplier": scoresheet.uses_mystery_multiplier}
+            )

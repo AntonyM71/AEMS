@@ -1,3 +1,5 @@
+import { readFileSync } from "fs"
+import { join } from "path"
 import { AvailableBonusType } from "../components/roles/scribe/InfoBar/ScoredMove"
 import {
 	AvailableMoveDirections,
@@ -9,6 +11,7 @@ import {
 import {
 	calculateMoveScore,
 	calculateSingleJudgeRunScore,
+	countedTimedMoveIds,
 	getBonusScore,
 	getMoveBaseScore,
 	getScoredMoveValues,
@@ -440,5 +443,87 @@ describe("getBonusScore", () => {
 		}
 		const result = getBonusScore(mockScoredBonus, mockAvailableBonuses)
 		expect(result).toBe(0)
+	})
+})
+
+// The same file the server's test_scoring_logic.py asserts, so the two scoring
+// implementations cannot drift apart on squirt rules.
+interface SharedScoringCase {
+	name: string
+	note: string
+	available_moves: movesType[]
+	available_bonuses: AvailableBonusType[]
+	moves: {
+		id: string
+		move_id: string
+		direction: string
+		seconds?: number
+	}[]
+	bonuses: { id: string; move_id: string; bonus_id: string }[]
+	multiplier: number | null
+	expected: { score: number; highest_scoring_move: number }
+}
+
+const sharedCases: SharedScoringCase[] = JSON.parse(
+	readFileSync(
+		join(
+			__dirname,
+			"../../../Server/app/scoring/tests/fixtures/squirt_scoring_cases.json"
+		),
+		"utf8"
+	)
+)
+
+const toClientMoves = (c: SharedScoringCase): scoredMovesType[] =>
+	c.moves.map((m) => ({
+		id: m.id,
+		moveId: m.move_id,
+		direction: m.direction as directionType,
+		seconds: m.seconds
+	}))
+
+const toClientBonuses = (c: SharedScoringCase): scoredBonusType[] =>
+	c.bonuses.map((b) => ({ id: b.id, moveId: b.move_id, bonusId: b.bonus_id }))
+
+describe("calculateSingleJudgeRunScore against the shared scoring fixture", () => {
+	it.each(sharedCases)("$name", (c) => {
+		const result = calculateSingleJudgeRunScore(
+			toClientMoves(c),
+			toClientBonuses(c),
+			c.available_moves,
+			c.available_bonuses,
+			c.multiplier ?? 1
+		)
+
+		expect(result).toEqual({
+			score: c.expected.score,
+			highestMove: c.expected.highest_scoring_move
+		})
+	})
+})
+
+describe("countedTimedMoveIds", () => {
+	const mush = sharedCases.find((c) => c.name === "mush_best_two_of_three")!
+
+	it("counts the two longest of three mush instances and not the third", () => {
+		const counted = countedTimedMoveIds(
+			toClientMoves(mush),
+			toClientBonuses(mush),
+			mush.available_moves,
+			mush.available_bonuses
+		)
+
+		expect(Array.from(counted).sort()).toEqual(["s1", "s2"])
+	})
+
+	it("counts every instance when two or fewer were scored", () => {
+		const counted = countedTimedMoveIds(
+			toClientMoves(mush).slice(0, 2),
+			[],
+			mush.available_moves,
+			mush.available_bonuses
+		)
+
+		expect(Array.from(counted).sort()).toEqual(["s1", "s2"])
 	})
 })
