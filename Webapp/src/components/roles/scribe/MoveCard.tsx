@@ -107,7 +107,8 @@ const TimedMoveCard = ({ move, isRunLocked }: MovePropsType) => {
 				{move.name}
 			</Typography>
 			<Button
-				variant={isHeld ? "contained" : "outlined"}
+				variant="contained"
+				color={isHeld ? "secondary" : "primary"}
 				size="small"
 				fullWidth
 				disabled={isRunLocked}

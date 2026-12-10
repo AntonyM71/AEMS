@@ -55,7 +55,8 @@ export const DepthSelector = ({ disabled }: { disabled?: boolean }) => {
 				{MYSTERY_DEPTHS.map((d) => (
 					<Button
 						key={d.value}
-						variant={d.value === depth ? "contained" : "outlined"}
+						variant="contained"
+						color={d.value === depth ? "secondary" : "primary"}
 						size="small"
 						aria-pressed={d.value === depth}
 						data-testid={`depth-${d.value.toFixed(1)}`}
@@ -72,7 +73,8 @@ export const DepthSelector = ({ disabled }: { disabled?: boolean }) => {
 			</div>
 			<div style={{ display: "flex", gap: "4px", marginTop: "4px" }}>
 				<Button
-					variant="outlined"
+					variant="contained"
+					color="primary"
 					size="small"
 					fullWidth
 					aria-label="0.1 shallower"
@@ -83,7 +85,8 @@ export const DepthSelector = ({ disabled }: { disabled?: boolean }) => {
 					− 0.1
 				</Button>
 				<Button
-					variant="outlined"
+					variant="contained"
+					color="primary"
 					size="small"
 					fullWidth
 					aria-label="0.1 deeper"
