@@ -179,7 +179,7 @@ def test_heat_pdf_no_ids() -> None:
     assert response.status_code == 404, (
         f"heat_pdf with no IDs should return HTTP 404, got {response.status_code}"
     )
-    assert b"Please provide a list of Heat IDs" == response.body, (
+    assert response.body == b"Please provide a list of Heat IDs", (
         f"heat_pdf with no IDs should explain the error, got {response.body!r}"
     )
 
@@ -319,7 +319,7 @@ def test_heat_results_pdf_no_id() -> None:
     assert response.status_code == 404, (
         f"heat_results_pdf with no ID should return HTTP 404, got {response.status_code}"
     )
-    assert b"Please provide a list of Heat IDs" == response.body, (
+    assert response.body == b"Please provide a list of Heat IDs", (
         f"heat_results_pdf with no ID should explain the error, got {response.body!r}"
     )
 
