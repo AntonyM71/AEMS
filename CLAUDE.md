@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) and other AI coding agents (GitHub Copilot, OpenAI Codex, etc.) when working with code in this repository. It is also referenced as `agents.md`. For GitHub Copilot-specific onboarding instructions, see [.github/copilot-instructions.md](.github/copilot-instructions.md).
 
+**Behaviour changes go through OpenSpec before code** — see [Spec-Driven Development](#spec-driven-development-openspec). `openspec/specs/` says what the system does; `GLOSSARY.md` defines its domain terms.
+
 ## What AEMS Is
 
 AEMS (Athlete and Event Management System) is a multi-service competition management system for freestyle kayaking events. It provides multi-judge scoring, real-time results, PDF report generation, hardware timing integration, and broadcast/arena display overlays. It is designed to run **offline on a local network** (no internet dependency) at competition venues.
@@ -16,6 +18,7 @@ Each top-level directory is an independently-owned service. Keep changes scoped 
 - [GraphicsServer/](GraphicsServer/) — Static Nginx server that hosts broadcast overlay "graphics packs" (per-component JSON + PNG frame sequences). No application code.
 - [Common/](Common/) — Shared build output; contains the generated `openapi.json` (the contract between Server and Webapp).
 - [e2e/](e2e/) — Playwright end-to-end tests spanning the running stack.
+- [openspec/](openspec/) — Spec-driven development: canonical behaviour specs in `openspec/specs/`, proposed changes in `openspec/changes/`. See [Spec-Driven Development](#spec-driven-development-openspec).
 - [docs/](docs/) — arc42 architecture doc, ADRs ([docs/decisions/](docs/decisions/)), deployment guides, user guides. Read ADRs for the *why* behind non-obvious decisions.
 
 ## The API Codegen Contract (important)
@@ -39,7 +42,7 @@ uv run ruff format .                              # format
 alembic revision --autogenerate -m "message"      # create a migration after model changes
 python -m scripts.seed_scoresheets               # seed default scoresheets
 ```
-`alembic upgrade head` **must** be run before backend tests or starting the server. Ruff line length is 88; enabled rule sets include ANN (type annotations required), N (naming), UP, B, EM, TRY, PD. `pytest` runs with coverage by default (`--cov`).
+`alembic upgrade head` **must** be run before backend tests or starting the server. Ruff line length is 88; enabled rule sets include ANN (type annotations required), N (naming), UP, B, EM, TRY, PD, ERA (commented-out code). `pytest` runs with coverage by default (`--cov`).
 
 ### Webapp (run from [Webapp/](Webapp/))
 ```bash
@@ -102,42 +105,13 @@ Unit tests are appropriate for: common utilities, key business logic (scoring al
 - **Frontend structure:** Role-based components under [Webapp/src/components/](Webapp/src/components/) (`competition/`, `judging/`, `roles/`, `ScoresheetBuilder/`). State via Redux Toolkit; API access via RTK Query services in [Webapp/src/redux/](Webapp/src/redux/). Touch-optimized for tablets.
 - **Broadcast overlays:** Overlays render PNG frame sequences (intro → hold frame → outro) via a **Pixi.js/WebGL** React wrapper (`@pixi/react`, `pixi.js`), composing React overlay content above the animated background. Frame packs are served statically by GraphicsServer/Nginx, kept separate from the open-source code so licensed graphics assets stay out of the repo. See ADR005 (WebGL + Nginx) and ADR007 (Pixi React wrapper).
 
-## Comments & Docstrings
+## Coding Standards
 
-Comments are a last resort. If something is already visible in the code — a name, a type, a default — don't restate it; that's usually a sign the code should change instead:
-
-- Comment says what a value **is** → rename it. `d = 5  # elapsed days` → `elapsed_days = 5`
-- Comment says what a block **does** → extract a function named for it. `# check if eligible` + 10 lines → `if is_eligible_for_discount(user):`
-- Comment says what a condition **means** → extract an explanatory variable. `# expired and empty` above `if a and b:` → `if is_expired_and_empty:`
-- Docstring repeats the signature → delete the repeat. Python type hints and TS types already carry the name and type; an `Args:`/`@param` block that just re-types `moves (list[Move]): the moves` adds nothing. Keep only what the signature can't say — units, valid ranges, invariants, side effects — or drop the block entirely:
-  ```python
-  def score_run(moves: list[Move], bonuses: list[Bonus]) -> float:
-      """Score is capped at 100; bonuses apply after move deductions."""
-  ```
-  not
-  ```python
-  def score_run(moves: list[Move], bonuses: list[Bonus]) -> float:
-      """
-      Calculate the score for a run.
-
-      Args:
-          moves (list[Move]): The list of moves performed.
-          bonuses (list[Bonus]): The list of bonuses awarded.
-
-      Returns:
-          float: The calculated score.
-      """
-  ```
-
-Write a comment only for what code can't say by itself: *why* (a non-obvious constraint or the reason for a workaround), a warning of a real consequence, or a public contract for callers who won't read the implementation (FastAPI docstrings, exported Webapp hooks/components). Keep those to one or two lines — the docstring's job is the contract, not a tutorial.
-
-Don't write: commented-out code (delete it — git has the history), changelog/attribution notes (that's the commit message), commit-hash or PR-number references (`see commit abc1234`, `fixed in #123`) as a stand-in for explaining *why* — state the reason directly in the comment instead, since the hash rots the moment history is rewritten and the reader has to leave the code to learn anything, or section banners or closing-brace comments (break the function down into helper functions instead).
-
-Keep what you do write true — fix or delete a comment in the same change that makes it stop matching the code. And write it like prose: active voice, positive form, concrete, no needless words.
+Style and design rules for implementers and reviewers — functional-first design, comments and docstrings, ADR content — are in [CODING_STANDARDS.md](CODING_STANDARDS.md). Reviewers enforce them.
 
 ## Spec-Driven Development (OpenSpec)
 
-Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec), not straight to code. Propose a change (`/opsx:propose` in Claude Code, `$openspec-propose` in Codex, `/opsx-propose` in GitHub Copilot), which writes a proposal, a spec delta under `openspec/changes/<name>/specs/`, and a task list; get it reviewed; implement via `/opsx:apply`; then `/opsx:archive` to merge the delta into the canonical spec under `openspec/specs/`. This supersedes the older ad-hoc `docs/superpowers/specs` + `docs/superpowers/plans` workflow (removed — its still-relevant content was folded into `openspec/specs/` and new ADRs) — `openspec/specs/` is now the source of truth for what the system must do. ADRs in [docs/decisions/](docs/decisions/) are unaffected: they record *why* a past decision was made, OpenSpec records *what* the system does now — don't duplicate one in the other. An ADR records the decision and the options weighed against it, so keep implementation out of it: no SQL, no schema or column names, no code snippets, no pinned dependency versions, no file paths. Those belong in the change's `design.md`, which is where an implementing agent looks for them, and which won't drift out of step with the code the way a second copy in an ADR does.
+Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec), not straight to code. Propose a change (`/opsx:propose` in Claude Code, `$openspec-propose` in Codex, `/opsx-propose` in GitHub Copilot), which writes a proposal, a spec delta under `openspec/changes/<name>/specs/`, and a task list; get it reviewed; implement via `/opsx:apply`; then `/opsx:archive` to merge the delta into the canonical spec under `openspec/specs/`. This supersedes the older ad-hoc `docs/superpowers/specs` + `docs/superpowers/plans` workflow (removed — its still-relevant content was folded into `openspec/specs/` and new ADRs) — `openspec/specs/` is now the source of truth for what the system must do. ADRs in [docs/decisions/](docs/decisions/) are unaffected: they record *why* a past decision was made, OpenSpec records *what* the system does now — don't duplicate one in the other. ADR content rules are in [CODING_STANDARDS.md](CODING_STANDARDS.md#adrs).
 
 When writing or reviewing a spec, check GitHub issues and commit-message bodies touching that capability's code — issues here often describe a problem or desired behavior in more detail than the matching PR (e.g. #393's Summary/Proposal), and commit bodies frequently explain the "why" behind an edge case. Before folding one in, check whether it's already shipped: an **open** issue describing behavior nobody has built yet (e.g. #434, asking tie-break messages to name every tied athlete instead of just the adjacent pair) belongs in a future change's `MODIFIED Requirements` once implemented — never backfilled straight into a baseline spec, which must describe what the system actually does today, not what an issue wants it to do.
 
@@ -148,3 +122,13 @@ When writing or reviewing a spec, check GitHub issues and commit-message bodies 
 - Prefer existing patterns in nearby files over inventing new abstractions; add or update tests when behavior changes.
 - CI behavior is defined in [azure-pipelines.yml](azure-pipelines.yml).
 - Record significant architecture decisions as new ADRs in [docs/decisions/](docs/decisions/).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for AntonyM71/AEMS, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md`; ADRs live in `docs/decisions/`. See `docs/agents/domain.md`.
