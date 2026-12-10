@@ -864,6 +864,9 @@ async def test_update_athlete_score_submits_the_judges_run_and_broadcasts(
 async def test_update_athlete_score_answers_409_and_broadcasts_nothing_when_rejected(
     mock_db_session: Session, rejection: type[Exception]
 ) -> None:
+    args = _route_args()
+    request = _any_request()
+
     with (
         patch(
             "app.scoring.customScoringEndpoints.submit_scores",
@@ -873,7 +876,7 @@ async def test_update_athlete_score_answers_409_and_broadcasts_nothing_when_reje
         pytest.raises(HTTPException) as exc_info,
     ):
         await update_athlete_score(
-            **_route_args(), scored_moves_list=_any_request(), db=mock_db_session
+            **args, scored_moves_list=request, db=mock_db_session
         )
 
     assert exc_info.value.status_code == 409
@@ -884,6 +887,9 @@ async def test_update_athlete_score_answers_409_and_broadcasts_nothing_when_reje
 async def test_update_athlete_score_unrelated_failure_stays_500(
     mock_db_session: Session,
 ) -> None:
+    args = _route_args()
+    request = _any_request()
+
     with (
         patch(
             "app.scoring.customScoringEndpoints.submit_scores",
@@ -892,7 +898,7 @@ async def test_update_athlete_score_unrelated_failure_stays_500(
         pytest.raises(HTTPException) as exc_info,
     ):
         await update_athlete_score(
-            **_route_args(), scored_moves_list=_any_request(), db=mock_db_session
+            **args, scored_moves_list=request, db=mock_db_session
         )
 
     assert exc_info.value.status_code == 500

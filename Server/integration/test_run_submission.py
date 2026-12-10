@@ -96,8 +96,9 @@ def test_a_stale_submission_is_rejected_and_the_newer_one_survives(
     newer = _update(scene, move_index=1)
     submit_scores(db, _run(scene), JUDGE, newer)
 
+    run = _run(scene)
     with pytest.raises(StaleSubmissionError):
-        submit_scores(db, _run(scene), JUDGE, older)
+        submit_scores(db, run, JUDGE, older)
 
     assert _stored_move_ids(db) == {scene.move_ids[1]}
 
@@ -118,8 +119,10 @@ def test_a_locked_run_rejects_the_submission_and_stores_nothing(
 ) -> None:
     set_run_status(db, _run(scene), status_id=uuid4(), locked=True, did_not_start=False)
 
+    run = _run(scene)
+    update = _update(scene, multiplier=2.0)
     with pytest.raises(UpdatingLockedRunError):
-        submit_scores(db, _run(scene), JUDGE, _update(scene, multiplier=2.0))
+        submit_scores(db, run, JUDGE, update)
 
     assert _stored_move_ids(db) == set()
     assert db.scalars(select(RunMultiplier.multiplier)).all() == []
