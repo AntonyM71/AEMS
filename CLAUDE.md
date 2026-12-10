@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) and other AI coding agents (GitHub Copilot, OpenAI Codex, etc.) when working with code in this repository. It is also referenced as `agents.md`. For GitHub Copilot-specific onboarding instructions, see [.github/copilot-instructions.md](.github/copilot-instructions.md).
 
+**Behaviour changes go through OpenSpec before code** — see [Spec-Driven Development](#spec-driven-development-openspec). `openspec/specs/` says what the system does; `GLOSSARY.md` defines its domain terms.
+
 ## What AEMS Is
 
 AEMS (Athlete and Event Management System) is a multi-service competition management system for freestyle kayaking events. It provides multi-judge scoring, real-time results, PDF report generation, hardware timing integration, and broadcast/arena display overlays. It is designed to run **offline on a local network** (no internet dependency) at competition venues.
@@ -16,6 +18,7 @@ Each top-level directory is an independently-owned service. Keep changes scoped 
 - [GraphicsServer/](GraphicsServer/) — Static Nginx server that hosts broadcast overlay "graphics packs" (per-component JSON + PNG frame sequences). No application code.
 - [Common/](Common/) — Shared build output; contains the generated `openapi.json` (the contract between Server and Webapp).
 - [e2e/](e2e/) — Playwright end-to-end tests spanning the running stack.
+- [openspec/](openspec/) — Spec-driven development: canonical behaviour specs in `openspec/specs/`, proposed changes in `openspec/changes/`. See [Spec-Driven Development](#spec-driven-development-openspec).
 - [docs/](docs/) — arc42 architecture doc, ADRs ([docs/decisions/](docs/decisions/)), deployment guides, user guides. Read ADRs for the *why* behind non-obvious decisions.
 
 ## The API Codegen Contract (important)
@@ -148,3 +151,13 @@ When writing or reviewing a spec, check GitHub issues and commit-message bodies 
 - Prefer existing patterns in nearby files over inventing new abstractions; add or update tests when behavior changes.
 - CI behavior is defined in [azure-pipelines.yml](azure-pipelines.yml).
 - Record significant architecture decisions as new ADRs in [docs/decisions/](docs/decisions/).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for AntonyM71/AEMS, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md`; ADRs live in `docs/decisions/`. See `docs/agents/domain.md`.
