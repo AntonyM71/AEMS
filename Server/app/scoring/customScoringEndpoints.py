@@ -1,5 +1,6 @@
 import json
 import logging
+from collections.abc import Callable
 from math import inf
 from uuid import UUID
 
@@ -524,61 +525,73 @@ def _load_multipliers(
     }
 
 
-def calculate_heat_scores_response(heat_id: str, db: Session) -> HeatScoresResponse:
-    pydantic_moves = _load_scored_moves(db, ScoredMoves.heat_id == heat_id)
-    run_statuses = db.query(RunStatus).filter(RunStatus.heat_id == heat_id).all()
-    athlete_heat = db.query(AthleteHeat).filter(AthleteHeat.heat_id == heat_id).all()
-    athletes = db.query(Athlete).filter(
-        Athlete.id.in_([a.athlete_id for a in athlete_heat])
-    )
-
-    scoresheets = list(set([a.phases.scoresheet for a in athlete_heat]))
-    scoresheet_available_moves = (
+def _score_athletes(
+    db: Session,
+    *,
+    moves_scope: ColumnElement[bool],
+    multipliers_scope: ColumnElement[bool],
+    athlete_heat: list[AthleteHeat],
+    run_statuses: list[RunStatus],
+    judges_for: Callable[[UUID], int],
+    number_of_runs: int | None = None,
+    scoring_runs: int | None = None,
+) -> list[AthleteScores]:
+    """Per-athlete scores for the scored moves inside one heat or phase scope."""
+    scoresheets = list({a.phases.scoresheet for a in athlete_heat})
+    available_moves = (
         db.query(AvailableMoves).filter(AvailableMoves.sheet_id.in_(scoresheets)).all()
     )
-
-    scoresheet_available_bonuses = (
+    available_bonuses = (
         db.query(AvailableBonuses)
         .filter(AvailableBonuses.sheet_id.in_(scoresheets))
         .all()
     )
-    pydantic_bonuses = _load_scored_bonuses(db, ScoredMoves.heat_id == heat_id)
-
     athlete_moves_list = organise_moves_by_athlete_run_judge(
-        moves=pydantic_moves,
-        bonuses=pydantic_bonuses,
-        multipliers=_load_multipliers(db, RunMultiplier.heat_id == heat_id),
+        moves=_load_scored_moves(db, moves_scope),
+        bonuses=_load_scored_bonuses(db, moves_scope),
+        number_of_runs=number_of_runs,
+        multipliers=_load_multipliers(db, multipliers_scope),
     )
-    athlete_moves_with_judges = [
-        AthleteMovesWithJudgeInfo(
-            athlete_id=a.athlete_id,
-            run_moves=a.run_moves,
-            number_of_judges=next(
-                ath.phases.number_of_judges
-                for ath in athlete_heat
-                if ath.athlete_id == a.athlete_id
-            ),
-        )
-        for a in athlete_moves_list
-    ]
-
-    athlete_scores = calculate_heat_scores(
-        athlete_moves_list=athlete_moves_with_judges,
+    return calculate_heat_scores(
+        athlete_moves_list=[
+            AthleteMovesWithJudgeInfo(
+                athlete_id=a.athlete_id,
+                run_moves=a.run_moves,
+                number_of_judges=judges_for(a.athlete_id),
+            )
+            for a in athlete_moves_list
+        ],
         available_moves=[
             AvailableMoves(**move.model_dump())
             for move in TypeAdapter(list[PydanticAvailableMoves]).validate_python(
-                scoresheet_available_moves
+                available_moves
             )
         ],
         available_bonuses=[
             AvailableBonuses(**bonus.model_dump())
             for bonus in TypeAdapter(list[PydanticAvailableBonuses]).validate_python(
-                scoresheet_available_bonuses
+                available_bonuses
             )
         ],
-        run_statuses=TypeAdapter(list[PydanticRunStatus]).validate_python(
-            run_statuses if run_statuses else []
-        ),
+        run_statuses=TypeAdapter(list[PydanticRunStatus]).validate_python(run_statuses),
+        scoring_runs=scoring_runs,
+    )
+
+
+def calculate_heat_scores_response(heat_id: str, db: Session) -> HeatScoresResponse:
+    run_statuses = db.query(RunStatus).filter(RunStatus.heat_id == heat_id).all()
+    athlete_heat = db.query(AthleteHeat).filter(AthleteHeat.heat_id == heat_id).all()
+    athletes = db.query(Athlete).filter(
+        Athlete.id.in_([a.athlete_id for a in athlete_heat])
+    )
+    judges_by_athlete = {a.athlete_id: a.phases.number_of_judges for a in athlete_heat}
+    athlete_scores = _score_athletes(
+        db,
+        moves_scope=ScoredMoves.heat_id == heat_id,
+        multipliers_scope=RunMultiplier.heat_id == heat_id,
+        athlete_heat=athlete_heat,
+        run_statuses=run_statuses,
+        judges_for=judges_by_athlete.__getitem__,
     )
     athlete_scores_with_info: list[AthleteScoresWithAthleteInfo] = []
     for a_info in athletes:
@@ -720,7 +733,6 @@ def assemble_phase_scores(
 
 
 def calculate_phase_scores(phase_id: str, db: Session) -> PhaseScoresResponse:
-    pydantic_moves = _load_scored_moves(db, ScoredMoves.phase_id == phase_id)
     run_statuses = db.query(RunStatus).filter(RunStatus.phase_id == phase_id).all()
     phase = db.query(Phase).filter(Phase.id == phase_id).one_or_none()
     if phase is None:
@@ -732,48 +744,14 @@ def calculate_phase_scores(phase_id: str, db: Session) -> PhaseScoresResponse:
         .filter(Athlete.id.in_([a.athlete_id for a in athlete_heat]))
         .all()
     )
-    scoresheets = list(set([a.phases.scoresheet for a in athlete_heat]))
-    scoresheet_available_moves = (
-        db.query(AvailableMoves).filter(AvailableMoves.sheet_id.in_(scoresheets)).all()
-    )
-
-    scoresheet_available_bonuses = (
-        db.query(AvailableBonuses)
-        .filter(AvailableBonuses.sheet_id.in_(scoresheets))
-        .all()
-    )
-    pydantic_bonuses = _load_scored_bonuses(db, ScoredMoves.phase_id == phase_id)
-
-    athlete_moves_list = organise_moves_by_athlete_run_judge(
-        moves=pydantic_moves,
-        bonuses=pydantic_bonuses,
+    athlete_scores = _score_athletes(
+        db,
+        moves_scope=ScoredMoves.phase_id == phase_id,
+        multipliers_scope=RunMultiplier.phase_id == phase_id,
+        athlete_heat=athlete_heat,
+        run_statuses=run_statuses,
+        judges_for=lambda _: phase.number_of_judges,
         number_of_runs=phase.number_of_runs,
-        multipliers=_load_multipliers(db, RunMultiplier.phase_id == phase_id),
-    )
-    athlete_moves_with_judges = [
-        AthleteMovesWithJudgeInfo(
-            athlete_id=a.athlete_id,
-            run_moves=a.run_moves,
-            number_of_judges=phase.number_of_judges,
-        )
-        for a in athlete_moves_list
-    ]
-
-    athlete_scores = calculate_heat_scores(
-        athlete_moves_list=athlete_moves_with_judges,
-        available_moves=[
-            AvailableMoves(**move.model_dump())
-            for move in TypeAdapter(list[PydanticAvailableMoves]).validate_python(
-                scoresheet_available_moves
-            )
-        ],
-        available_bonuses=[
-            AvailableBonuses(**bonus.model_dump())
-            for bonus in TypeAdapter(list[PydanticAvailableBonuses]).validate_python(
-                scoresheet_available_bonuses
-            )
-        ],
-        run_statuses=TypeAdapter(list[PydanticRunStatus]).validate_python(run_statuses),
         scoring_runs=phase.number_of_runs_for_score,
     )
 
