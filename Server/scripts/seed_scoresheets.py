@@ -10,16 +10,30 @@ from sqlalchemy.orm import Session
 from db.client import transaction_session_context_manager
 from db.models import AvailableBonuses, AvailableMoves, ScoreSheet
 
-BONUS_ORDER = {"air": 0, "huge": 1, "clean": 2, "superclean": 3, "link": 4}
+BONUS_ORDER = {"air": 0, "huge": 1, "clean": 2, "superclean": 3, "link": 4, "heli": 5}
 
 
 class SeedMoveData(BaseModel):
     Move: str
     Value: int
     ReverseValue: int | None = None
-    Direction: Literal["LR", "FB", "S"]
+    Direction: Literal["LR", "FB", "S", "T"]
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
+
+
+def _reverse_score(move: SeedMoveData) -> int:
+    if move.Direction == "T":
+        return 0
+    return move.ReverseValue or move.Value
+
+
+def parse_scoresheet_file(contents: str) -> tuple[list[dict], bool]:
+    """A data file is a list of moves, or an object that also sets scoresheet flags."""
+    parsed = json.loads(contents)
+    if isinstance(parsed, list):
+        return parsed, False
+    return parsed["moves"], parsed.get("uses_mystery_multiplier", False)
 
 
 def seed_scoresheet(db: Session, scoresheet_name: str, moves_json: str) -> None:
@@ -27,17 +41,24 @@ def seed_scoresheet(db: Session, scoresheet_name: str, moves_json: str) -> None:
 
     No-ops if a scoresheet with that name already exists.
     """
-    if (
-        db.query(ScoreSheet).filter(ScoreSheet.name == scoresheet_name)
-    ).one_or_none():
+    if (db.query(ScoreSheet).filter(ScoreSheet.name == scoresheet_name)).one_or_none():
         print("Scoresheet Already Exists")
         return
 
     print("Making Scoresheet")
     scoresheet_id = uuid4()
-    db.bulk_save_objects([ScoreSheet(id=scoresheet_id, name=scoresheet_name)])
+    moves, uses_mystery_multiplier = parse_scoresheet_file(moves_json)
+    db.bulk_save_objects(
+        [
+            ScoreSheet(
+                id=scoresheet_id,
+                name=scoresheet_name,
+                uses_mystery_multiplier=uses_mystery_multiplier,
+            )
+        ]
+    )
 
-    pydantic_moves = [SeedMoveData(**move) for move in json.loads(moves_json)]
+    pydantic_moves = [SeedMoveData(**move) for move in moves]
     move_order = {
         name: index
         for index, name in enumerate(
@@ -55,9 +76,7 @@ def seed_scoresheet(db: Session, scoresheet_name: str, moves_json: str) -> None:
                     name=pydantic_move.Move,
                     direction=pydantic_move.Direction,
                     fl_score=pydantic_move.Value,
-                    rb_score=pydantic_move.ReverseValue
-                    if pydantic_move.ReverseValue
-                    else pydantic_move.Value,
+                    rb_score=_reverse_score(pydantic_move),
                     display_order=move_order[pydantic_move.Move],
                 )
             ]

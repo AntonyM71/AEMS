@@ -604,3 +604,170 @@ test.describe("moving an athlete between heats", () => {
 		expect(destinationMoves).toHaveLength(1)
 	})
 })
+
+test.describe("moving an athlete with a recorded depth", () => {
+	const SQUIRT_SHEET = "icf_squirt_2026"
+
+	const submitWithDepth = async (
+		request: APIRequestContext,
+		heatId: string,
+		phaseId: string,
+		athleteId: string,
+		moves: ScoredMove[],
+		depth: number
+	): Promise<void> => {
+		const response = await request.post(
+			`${BACKEND_URL}/addUpdateAthleteScore/${heatId}/${athleteId}/${RUN_NUMBER}/${JUDGE_ID}?phase_id=${phaseId}`,
+			{
+				data: {
+					moves,
+					bonuses: [],
+					mystery_multiplier: depth,
+					request_id: nextUuid7()
+				}
+			}
+		)
+		expect(response.status()).toBe(200)
+	}
+
+	const storedDepths = async (
+		request: APIRequestContext,
+		heatId: string,
+		athleteId: string
+	): Promise<Record<string, number>> => {
+		const response = await request.get(
+			`${BACKEND_URL}/getAthleteMovesAndBonuses/${heatId}/${athleteId}/${RUN_NUMBER}?judge_id=${JUDGE_ID}`
+		)
+		expect(response.status()).toBe(200)
+
+		return (await response.json()).mystery_multipliers
+	}
+
+	const squirtSplitWheel = async (
+		request: APIRequestContext,
+		scoresheetId: string
+	): Promise<ScoredMove> => {
+		const response = await request.get(
+			`${BACKEND_URL}/availablemoves/?sheet_id____list=${scoresheetId}&limit=200`
+		)
+		const moves = (await response.json()) as Array<{ id: string; name: string }>
+		const splitWheel = moves.find((m) => m.name === "Split Wheel")
+		expect(splitWheel).toBeDefined()
+
+		return { id: randomUUID(), move_id: splitWheel!.id, direction: "L" }
+	}
+
+	// Split Wheel is worth 50, so a depth of 1.6 scores 80.
+	test("a depth follows its scores on a same-scoresheet move", async ({
+		request
+	}) => {
+		const data = await setupTestData(request, SQUIRT_SHEET)
+		await submitWithDepth(
+			request,
+			data.heatId,
+			data.phaseId,
+			data.athleteId,
+			[await squirtSplitWheel(request, data.scoresheetId)],
+			1.6
+		)
+		const newHeatId = await createHeatInSameCompetition(
+			request,
+			data,
+			`E2E Depth Destination Heat ${Date.now()}`
+		)
+
+		const moveResult = await moveAthlete(request, data.athleteHeatId, {
+			heat_id: newHeatId
+		})
+
+		expect(moveResult.scores_preserved).toBe(true)
+		expect(await storedDepths(request, newHeatId, data.athleteId)).toEqual({
+			[JUDGE_ID]: 1.6
+		})
+		expect(await storedDepths(request, data.heatId, data.athleteId)).toEqual({})
+		const runScores = await getHeatRunScores(request, newHeatId, data.athleteId)
+		expect(runScores[0].mean_run_score).toBe(80)
+	})
+
+	test("a discarding move drops the depth and moving back does not bring it back", async ({
+		request
+	}) => {
+		const data = await setupTestData(request, SQUIRT_SHEET)
+		await submitWithDepth(
+			request,
+			data.heatId,
+			data.phaseId,
+			data.athleteId,
+			[await squirtSplitWheel(request, data.scoresheetId)],
+			1.6
+		)
+		const otherPhaseId = await createPhaseInSameEvent(
+			request,
+			data,
+			await fetchOtherScoresheetId(request, data.scoresheetId),
+			`E2E Depth Other-Scoresheet Phase ${Date.now()}`
+		)
+
+		const away = await moveAthlete(request, data.athleteHeatId, {
+			phase_id: otherPhaseId
+		})
+		const back = await moveAthlete(request, data.athleteHeatId, {
+			phase_id: data.phaseId
+		})
+
+		expect(away.scores_preserved).toBe(false)
+		expect(back.scores_preserved).toBe(false)
+		expect(await storedDepths(request, data.heatId, data.athleteId)).toEqual({})
+		expect(await readBackMoves(request, data.heatId, data.athleteId)).toEqual(
+			[]
+		)
+	})
+
+	test("a destination holding only a depth is left unchanged and the move succeeds", async ({
+		request
+	}) => {
+		const data = await setupTestData(request, SQUIRT_SHEET)
+		await submitWithDepth(
+			request,
+			data.heatId,
+			data.phaseId,
+			data.athleteId,
+			[await squirtSplitWheel(request, data.scoresheetId)],
+			1.6
+		)
+		const destinationHeatId = await createHeatInSameCompetition(
+			request,
+			data,
+			`E2E Depth-Only Destination Heat ${Date.now()}`
+		)
+		const destinationEntry = await request.post(`${BACKEND_URL}/athleteheat/`, {
+			data: [
+				{
+					id: randomUUID(),
+					athlete_id: data.athleteId,
+					heat_id: destinationHeatId,
+					phase_id: data.phaseId
+				}
+			]
+		})
+		expect(destinationEntry.status()).toBe(201)
+		await submitWithDepth(
+			request,
+			destinationHeatId,
+			data.phaseId,
+			data.athleteId,
+			[],
+			1.2
+		)
+
+		const moveResult = await moveAthlete(request, data.athleteHeatId, {
+			heat_id: destinationHeatId
+		})
+
+		expect(moveResult.scores_preserved).toBe(false)
+		expect(
+			await storedDepths(request, destinationHeatId, data.athleteId)
+		).toEqual({ [JUDGE_ID]: 1.2 })
+		expect(await storedDepths(request, data.heatId, data.athleteId)).toEqual({})
+	})
+})

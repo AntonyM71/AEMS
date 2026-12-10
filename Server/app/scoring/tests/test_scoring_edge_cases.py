@@ -400,3 +400,147 @@ class TestPhasePipeline:
             (ID_3, 10.0, 2),
         ]
         assert [r.mean_run_score for r in ranked[1].run_scores] == [10.0, 0]
+
+
+class TestMysteryMultiplierAcrossJudges:
+    def test_each_judges_depth_scales_their_own_total_before_the_mean(
+        self,
+        available_moves: list[AvailableMoves],
+        available_bonuses: list[AvailableBonuses],
+    ) -> None:
+        meg = _move(id=SCORED_A, move_id=MOVE_1, direction="F", judge_id="meg")
+        bob = _move(id=SCORED_B, move_id=MOVE_1, direction="F", judge_id="bob")
+        athlete_moves = organise_moves_by_athlete_run_judge(
+            [meg, bob],
+            [],
+            multipliers={
+                (meg.athlete_id, meg.run_number, "meg"): 1.2,
+                (bob.athlete_id, bob.run_number, "bob"): 2.0,
+            },
+        )
+
+        got = calculate_heat_scores(
+            athlete_moves_list=[
+                AthleteMovesWithJudgeInfo(
+                    **athlete_moves[0].model_dump(), number_of_judges=2
+                )
+            ],
+            available_bonuses=available_bonuses,
+            available_moves=available_moves,
+            run_statuses=[],
+            scoring_runs=1,
+        )
+
+        run = got[0].run_scores[0]
+        assert {
+            j.judge_id: (j.score_info.score, j.mystery_multiplier)
+            for j in run.judge_scores
+        } == {
+            "bob": (20.0, 2.0),
+            "meg": (12.0, 1.2),
+        }
+        assert run.mean_run_score == 16.0
+        assert got[0].highest_scoring_move == 10.0
+
+
+def _scored_heat(
+    athlete_moves: list[AthleteMoves],
+    available_moves: list[AvailableMoves],
+    available_bonuses: list[AvailableBonuses],
+    *,
+    number_of_judges: int = 1,
+    run_statuses: list[PydanticRunStatus] | None = None,
+) -> list[AthleteScores]:
+    return calculate_heat_scores(
+        athlete_moves_list=[
+            AthleteMovesWithJudgeInfo(
+                **a.model_dump(), number_of_judges=number_of_judges
+            )
+            for a in athlete_moves
+        ],
+        available_bonuses=available_bonuses,
+        available_moves=available_moves,
+        run_statuses=run_statuses or [],
+        scoring_runs=1,
+    )
+
+
+class TestMysteryMultiplierJourneys:
+    def test_a_tie_on_total_is_broken_by_the_unmultiplied_highest_move(
+        self,
+        available_moves: list[AvailableMoves],
+        available_bonuses: list[AvailableBonuses],
+    ) -> None:
+        deep = _move(id=SCORED_A, move_id=MOVE_1, direction="F")
+        shallow = _move(id=SCORED_B, move_id=MOVE_1, direction="B", athlete_id=ID_3)
+        organised = organise_moves_by_athlete_run_judge(
+            [deep, shallow],
+            [],
+            multipliers={(deep.athlete_id, deep.run_number, deep.judge_id): 2.0},
+        )
+
+        ranked = calculate_rank(
+            _scored_heat(organised, available_moves, available_bonuses)
+        )
+
+        assert {str(a.athlete_id): (a.total_score, a.ranking) for a in ranked} == {
+            ID_3: (20.0, 1),
+            ATHLETE_ID: (20.0, 2),
+        }
+
+    def test_a_judge_without_a_depth_counts_at_one_in_the_mean(
+        self,
+        available_moves: list[AvailableMoves],
+        available_bonuses: list[AvailableBonuses],
+    ) -> None:
+        meg = _move(id=SCORED_A, move_id=MOVE_1, direction="F", judge_id="meg")
+        bob = _move(id=SCORED_B, move_id=MOVE_1, direction="F", judge_id="bob")
+        organised = organise_moves_by_athlete_run_judge(
+            [meg, bob],
+            [],
+            multipliers={(meg.athlete_id, meg.run_number, "meg"): 1.6},
+        )
+
+        got = _scored_heat(
+            organised, available_moves, available_bonuses, number_of_judges=2
+        )
+
+        assert got[0].run_scores[0].mean_run_score == 13.0
+
+    def test_a_judge_who_has_not_scored_still_divides_the_mean(
+        self,
+        available_moves: list[AvailableMoves],
+        available_bonuses: list[AvailableBonuses],
+    ) -> None:
+        meg = _move(id=SCORED_A, move_id=MOVE_1, direction="F", judge_id="meg")
+        organised = organise_moves_by_athlete_run_judge(
+            [meg], [], multipliers={(meg.athlete_id, meg.run_number, "meg"): 1.6}
+        )
+
+        got = _scored_heat(
+            organised, available_moves, available_bonuses, number_of_judges=3
+        )
+
+        assert got[0].run_scores[0].mean_run_score == 5.33
+
+    def test_a_did_not_start_run_scores_zero_whatever_depth_is_stored(
+        self,
+        available_moves: list[AvailableMoves],
+        available_bonuses: list[AvailableBonuses],
+    ) -> None:
+        meg = _move(id=SCORED_A, move_id=MOVE_1, direction="F", judge_id="meg")
+        organised = organise_moves_by_athlete_run_judge(
+            [meg], [], multipliers={(meg.athlete_id, meg.run_number, "meg"): 1.6}
+        )
+
+        got = _scored_heat(
+            organised,
+            available_moves,
+            available_bonuses,
+            run_statuses=[
+                _run_status(ATHLETE_ID, int(meg.run_number), did_not_start=True)
+            ],
+        )
+
+        run = got[0].run_scores[0]
+        assert (run.mean_run_score, run.highest_scoring_move) == (0, 0)

@@ -68,12 +68,14 @@ export const useLiveRunScore = (overlayControlState: OverlayControlState) => {
 					[],
 				bonuses:
 					streamMoveData.bonuses?.filter((b) => b.judge_id === jid) ??
-					[]
+					[],
+				mystery_multipliers: streamMoveData.mystery_multipliers
 			}
 			newScores[jid] = calculateMoveAndBonusScore(
 				filteredData,
 				(availableMoves.data ?? []) as movesType[],
-				(availableBonuses.data ?? []) as AvailableBonusType[]
+				(availableBonuses.data ?? []) as AvailableBonusType[],
+				jid
 			)
 		})
 

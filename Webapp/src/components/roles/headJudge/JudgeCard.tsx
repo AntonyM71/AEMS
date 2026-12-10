@@ -7,12 +7,15 @@ import {
 	useGetManyAvailablebonusesGetQuery,
 	useGetManyAvailablemovesGetQuery
 } from "../../../redux/services/aemsApi"
+import { calculateSingleJudgeRunScore } from "../../../utils/scoringUtils"
 import { AthleteInfo, CurrentScore } from "../scribe/InfoBar"
-import ScoredMove from "../scribe/InfoBar/ScoredMove"
+import ScoredMove, { AvailableBonusType } from "../scribe/InfoBar/ScoredMove"
+import { useUsesMysteryMultiplier } from "../scribe/useUsesMysteryMultiplier"
 import {
 	convertListToScoredBonusType,
 	convertListToScoredMovesType,
-	movesType
+	movesType,
+	scoredMovesType
 } from "../scribe/Interfaces"
 
 interface JudgeCardProps {
@@ -21,6 +24,30 @@ interface JudgeCardProps {
 	moveAndBonusData: ScoredMovesAndBonusesResponse
 	currentScore: number
 }
+
+// The sum before the judge's depth is applied, shown beside the multiplied total.
+const depthBreakdown = (
+	usesMysteryMultiplier: boolean,
+	judge: number,
+	scoredMoves: scoredMovesType[],
+	moveAndBonusData: ScoredMovesAndBonusesResponse | undefined,
+	availableMoves: movesType[],
+	availableBonuses: AvailableBonusType[]
+) =>
+	usesMysteryMultiplier
+		? {
+				multiplier: moveAndBonusData?.mystery_multipliers?.[judge] ?? 1,
+				sum: calculateSingleJudgeRunScore(
+					scoredMoves,
+					convertListToScoredBonusType(
+						moveAndBonusData?.bonuses ?? []
+					),
+					availableMoves,
+					availableBonuses,
+					1
+				).score
+		  }
+		: undefined
 
 export const JudgeCard = ({
 	judge,
@@ -41,10 +68,23 @@ export const JudgeCard = ({
 		{ skip: !selectedAthlete?.scoresheet, refetchOnReconnect: true }
 	)
 
+	const usesMysteryMultiplier = useUsesMysteryMultiplier(
+		selectedAthlete.scoresheet
+	)
+
 	const scoredMoves = convertListToScoredMovesType(
 		moveAndBonusData?.moves ?? []
 	)
 	if (availableMoves.isSuccess && availableBonuses.isSuccess) {
+		const depth = depthBreakdown(
+			usesMysteryMultiplier,
+			judge,
+			scoredMoves,
+			moveAndBonusData,
+			availableMoves.data as movesType[],
+			availableBonuses.data
+		)
+
 		return (
 			<Grid container spacing={1} alignItems={"stretch"}>
 				<Grid size={6}>
@@ -58,7 +98,10 @@ export const JudgeCard = ({
 					</Paper>
 				</Grid>
 				<Grid size={6}>
-					<CurrentScore currentScore={currentScore} />
+					<CurrentScore
+						currentScore={currentScore}
+						multiplication={depth}
+					/>
 				</Grid>
 
 				{[...scoredMoves] // put these into a new array so that reverse works

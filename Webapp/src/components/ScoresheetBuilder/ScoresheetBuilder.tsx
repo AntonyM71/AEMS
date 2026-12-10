@@ -1,6 +1,8 @@
 import Alert from "@mui/material/Alert"
 import Box from "@mui/material/Box"
 import Button from "@mui/material/Button"
+import Checkbox from "@mui/material/Checkbox"
+import FormControlLabel from "@mui/material/FormControlLabel"
 import Skeleton from "@mui/material/Skeleton"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "react-hot-toast"
@@ -10,7 +12,8 @@ import {
 	PydanticAvailableMoves,
 	useAddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostMutation,
 	useGetManyAvailablebonusesGetQuery,
-	useGetManyAvailablemovesGetQuery
+	useGetManyAvailablemovesGetQuery,
+	useGetManyScoresheetGetQuery
 } from "../../redux/services/aemsApi"
 import { uniqBy } from "../../utils/collections"
 import { AvailableMoveDirections } from "../roles/scribe/Interfaces"
@@ -20,6 +23,27 @@ import { MoveData } from "./EditMove"
 import { ScoresheetBuilderHeader } from "./Header"
 
 const SWAP_HIGHLIGHT_MS = 500
+
+const useUsesMultiplierSetting = (selectedScoresheet: string) => {
+	const scoresheets = useGetManyScoresheetGetQuery(
+		{ idList: [selectedScoresheet] },
+		{ refetchOnMountOrArgChange: true, skip: !selectedScoresheet }
+	)
+	const savedUsesMultiplier =
+		scoresheets.data?.find((s) => s.id === selectedScoresheet)
+			?.uses_mystery_multiplier ?? false
+	const [usesMultiplier, setUsesMultiplier] = useState(false)
+	useEffect(() => {
+		setUsesMultiplier(savedUsesMultiplier)
+	}, [savedUsesMultiplier, selectedScoresheet])
+
+	return {
+		scoresheets,
+		savedUsesMultiplier,
+		usesMultiplier,
+		setUsesMultiplier
+	}
+}
 
 export const ScoresheetMoves = ({
 	selectedScoresheet,
@@ -52,6 +76,13 @@ export const ScoresheetMoves = ({
 		const orderedMoves = [...movesData].sort(sortMoves)
 		setNewMoves(orderedMoves)
 	}, [moves.data])
+
+	const {
+		scoresheets,
+		savedUsesMultiplier,
+		usesMultiplier,
+		setUsesMultiplier
+	} = useUsesMultiplierSetting(selectedScoresheet)
 
 	const bonusInfo = useGetManyAvailablebonusesGetQuery(
 		{
@@ -236,12 +267,17 @@ export const ScoresheetMoves = ({
 	const hasUnsavedChanges =
 		!moves.isLoading &&
 		!bonusInfo.isLoading &&
-		serialiseScoresheet(newMoves, newBonusInfo, uniqueBonusNamesList) !==
+		(usesMultiplier !== savedUsesMultiplier ||
 			serialiseScoresheet(
-				[...(moves.data ?? [])].sort(sortMoves),
-				savedBonuses,
-				bonusTypeNames([...savedBonuses].sort(sortBonuses))
-			)
+				newMoves,
+				newBonusInfo,
+				uniqueBonusNamesList
+			) !==
+				serialiseScoresheet(
+					[...(moves.data ?? [])].sort(sortMoves),
+					savedBonuses,
+					bonusTypeNames([...savedBonuses].sort(sortBonuses))
+				))
 
 	useEffect(() => {
 		onUnsavedChangesChange?.(hasUnsavedChanges)
@@ -258,12 +294,16 @@ export const ScoresheetMoves = ({
 					moves: newMoves.map((move, index) => ({
 						...move,
 						display_order: index
-					}))
+					})),
+					uses_mystery_multiplier: scoresheets.isSuccess
+						? usesMultiplier
+						: undefined
 				}
 			}).unwrap()
 			toast.success("Scoresheet updated successfully")
 			await bonusInfo.refetch()
 			await moves.refetch()
+			await scoresheets.refetch()
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		} catch (error) {
 			toast.error("Failed to update scoresheet")
@@ -276,6 +316,22 @@ export const ScoresheetMoves = ({
 
 	return (
 		<>
+			<FormControlLabel
+				control={
+					<Checkbox
+						checked={usesMultiplier}
+						disabled={!scoresheets.isSuccess}
+						onChange={(event) =>
+							setUsesMultiplier(event.target.checked)
+						}
+						inputProps={{
+							// @ts-expect-error data attributes are valid on the input
+							"data-testid": "uses-mystery-multiplier"
+						}}
+					/>
+				}
+				label="Uses mystery multiplier"
+			/>
 			<ScoresheetBuilderHeader
 				bonuses={uniqueBonusNamesList}
 				setBonuses={addNewBonusType}

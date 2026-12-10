@@ -10,6 +10,7 @@ import {
 } from "../../../redux/atoms/competitions"
 import {
 	getCurrentPaddlerIndex,
+	getMysteryMultiplier,
 	getScoredBonuses,
 	getScoredMoves,
 	getSelectedRun,
@@ -27,7 +28,8 @@ import { useRunStatusStreamQuery } from "../../../redux/services/streamingApi"
 import { HeadJudgeMismatchBanner } from "./HeadJudgeMismatchBanner"
 import { InfoBar, isRunOutOfRangeForAthlete } from "./InfoBar"
 import {
-	directionType,
+	convertListToScoredBonusType,
+	convertListToScoredMovesType,
 	movesType,
 	scoredBonusType,
 	scoredMovesType
@@ -42,6 +44,7 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 	const skipSubmitForHydration = useRef(false)
 	const scoredMoves = useSelector(getScoredMoves)
 	const scoredBonuses = useSelector(getScoredBonuses)
+	const mysteryMultiplier = useSelector(getMysteryMultiplier)
 	const selectedHeat = useSelector(getSelectedHeat)
 	const selectedRun = useSelector(getSelectedRun)
 	const currentPaddlerIndex = useSelector(getCurrentPaddlerIndex)
@@ -74,12 +77,14 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 		)
 	const setScoredMovesAndBonuses = (
 		movesList: scoredMovesType[],
-		bonusList: scoredBonusType[]
+		bonusList: scoredBonusType[],
+		multiplier?: number
 	): void => {
 		dispatch(
 			updateScoredMovesAndBonuses({
 				moves: movesList,
-				bonuses: bonusList
+				bonuses: bonusList,
+				mysteryMultiplier: multiplier
 			})
 		)
 	}
@@ -125,6 +130,9 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 				addUpdateScoredMovesRequest: {
 					moves: formattedScoredMoves,
 					bonuses: formattedScoredBonuses,
+					// 1.0 is the same as no depth, so it clears the stored one
+					mystery_multiplier:
+						mysteryMultiplier === 1 ? null : mysteryMultiplier,
 					request_id: uuidv7({ msecs: serverClock.correctedNow() })
 				}
 			})
@@ -145,7 +153,7 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 		) {
 			submitScores()
 		}
-	}, [scoredMoves, scoredBonuses])
+	}, [scoredMoves, scoredBonuses, mysteryMultiplier])
 
 	const {
 		currentData: moveAndBonusdata,
@@ -169,22 +177,9 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 		if (!isMoveAndBonusFetching) {
 			skipSubmitForHydration.current = true
 			setScoredMovesAndBonuses(
-				moveAndBonusdata?.moves
-					? moveAndBonusdata.moves.map((m) => ({
-							moveId: m.move_id,
-							id: m.id,
-							direction: m.direction as directionType
-					  }))
-					: [],
-
-				moveAndBonusdata?.bonuses
-					? moveAndBonusdata.bonuses.map((b) => ({
-							id: b.id,
-
-							moveId: b.move_id,
-							bonusId: b.bonus_id
-					  }))
-					: []
+				convertListToScoredMovesType(moveAndBonusdata?.moves ?? []),
+				convertListToScoredBonusType(moveAndBonusdata?.bonuses ?? []),
+				moveAndBonusdata?.mystery_multipliers?.[scribeNumber]
 			)
 		}
 	}, [moveAndBonusdata])
@@ -232,7 +227,10 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 					)}
 					<Grid container spacing={1}>
 						{availableMoves.data?.map((move) => (
-							<Grid key={move.id} size={3}>
+							<Grid
+								key={move.id}
+								size={move.direction === "T" ? 6 : 3}
+							>
 								<MoveCard
 									key={move.id}
 									move={move as movesType}

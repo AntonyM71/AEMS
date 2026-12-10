@@ -42,7 +42,10 @@ export const EditMove = ({
 						...moveData,
 						direction: event.target.value as AvailableMoveDirections
 					}
-					if (event.target.value === "S") {
+					if (
+						event.target.value === "S" ||
+						event.target.value === "T"
+					) {
 						newMoveData.rbScore = 0
 					}
 					setMoveData(newMoveData)
@@ -52,12 +55,13 @@ export const EditMove = ({
 				<MenuItem value="LR">L/R</MenuItem>
 				<MenuItem value="FB">F/B</MenuItem>
 				<MenuItem value="S">Single</MenuItem>
+				<MenuItem value="T">Timed</MenuItem>
 			</Select>
 		</Grid>
 		<Grid size="auto">
 			<TextField
 				error={!moveData.flScore.toString()}
-				label="F/L"
+				label={moveData.direction === "T" ? "Per second" : "F/L"}
 				variant="outlined"
 				size="small"
 				sx={{ width: SCORE_FIELD_WIDTH }}
@@ -78,7 +82,9 @@ export const EditMove = ({
 				variant="outlined"
 				size="small"
 				sx={{ width: SCORE_FIELD_WIDTH }}
-				disabled={moveData.direction === "S"}
+				disabled={
+					moveData.direction === "S" || moveData.direction === "T"
+				}
 				onChange={(event: React.ChangeEvent<HTMLInputElement>): void =>
 					setMoveData({
 						...moveData,

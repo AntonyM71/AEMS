@@ -13,7 +13,7 @@ from fastapi import (
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 from sqlalchemy import ColumnElement, Text, cast, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.orm import InstrumentedAttribute, Query, Session
 
 from app.common.socket_manager import sio
 from app.scoresheetEndpoints import (
@@ -41,10 +41,12 @@ from db.models import (
     AvailableBonuses,
     AvailableMoves,
     Phase,
+    RunMultiplier,
     RunStatus,
     RunUpdate,
     ScoredBonuses,
     ScoredMoves,
+    ScoreSheet,
 )
 
 scoring_router = APIRouter(tags=["scoring"])
@@ -165,6 +167,37 @@ def _advance_watermark_if_newer(
     return db.execute(watermark_upsert).first() is not None
 
 
+def _replace_run_multiplier(
+    db: Session,
+    *,
+    heat_id: str,
+    athlete_id: str,
+    phase_id: str,
+    run_number: str,
+    judge_id: str,
+    multiplier: float | None,
+) -> None:
+    """Stores the judge's depth for the run, or clears it when none is sent."""
+    db.query(RunMultiplier).filter(
+        RunMultiplier.heat_id == heat_id,
+        RunMultiplier.athlete_id == athlete_id,
+        RunMultiplier.phase_id == phase_id,
+        RunMultiplier.run_number == run_number,
+        RunMultiplier.judge_id == judge_id,
+    ).delete()
+    if multiplier is not None:
+        db.add(
+            RunMultiplier(
+                heat_id=heat_id,
+                athlete_id=athlete_id,
+                phase_id=phase_id,
+                run_number=run_number,
+                judge_id=judge_id,
+                multiplier=multiplier,
+            )
+        )
+
+
 def _persist_athlete_score(
     db: Session,
     heat_id: str,
@@ -238,6 +271,15 @@ def _persist_athlete_score(
                 for bonus in scored_moves_list.bonuses
             ]
         )
+        _replace_run_multiplier(
+            db,
+            heat_id=heat_id,
+            athlete_id=athlete_id,
+            phase_id=phase_id,
+            run_number=run_number,
+            judge_id=judge_id,
+            multiplier=scored_moves_list.mystery_multiplier,
+        )
 
         db.commit()
         return UpdatedRideMetaData(
@@ -290,6 +332,7 @@ async def update_athlete_score(
 class ScoredMovesAndBonusesResponse(BaseModel):
     moves: list[PydanticScoredMovesResponse]
     bonuses: list[PydanticScoredBonusesResponse]
+    mystery_multipliers: dict[str, float] = {}
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -361,8 +404,22 @@ def get_athlete_moves_and_bonuses(
         bonuses
     )
 
+    multipliers = _applied_multipliers(db).filter(
+        RunMultiplier.heat_id == heat_id,
+        RunMultiplier.athlete_id == athlete_id,
+        RunMultiplier.run_number == run_number,
+    )
+    if judge_id is not None and judge_id.strip():
+        multipliers = multipliers.filter(RunMultiplier.judge_id == judge_id)
+
     return ScoredMovesAndBonusesResponse.model_validate(
-        {"moves": pydantic_moves, "bonuses": pydantic_bonuses}
+        {
+            "moves": pydantic_moves,
+            "bonuses": pydantic_bonuses,
+            "mystery_multipliers": {
+                m.judge_id: float(m.multiplier) for m in multipliers.all()
+            },
+        }
     )
 
 
@@ -416,6 +473,7 @@ def _load_scored_moves(
                 ScoredMoves.judge_id,
                 ScoredMoves.athlete_id,
                 ScoredMoves.direction,
+                ScoredMoves.seconds,
             )
         ).where(scope)
     ).scalar_one()
@@ -442,6 +500,30 @@ def _load_scored_bonuses(
     return _SCORED_BONUSES.validate_json(payload)
 
 
+def _applied_multipliers(db: Session) -> Query[RunMultiplier]:
+    """Stored depths whose phase scores on a sheet that uses the multiplier.
+
+    A depth stays stored when the sheet's flag is off but never applies, so
+    turning the flag back on restores it.
+    """
+    return (
+        db.query(RunMultiplier)
+        .join(Phase, RunMultiplier.phase_id == Phase.id)
+        .join(ScoreSheet, Phase.scoresheet == ScoreSheet.id)
+        .filter(ScoreSheet.uses_mystery_multiplier.is_(True))
+    )
+
+
+def _load_multipliers(
+    db: Session, scope: ColumnElement[bool]
+) -> dict[tuple[UUID, int, str], float]:
+    """Applied depths keyed by (athlete_id, run_number, judge_id)."""
+    return {
+        (m.athlete_id, m.run_number, m.judge_id): float(m.multiplier)
+        for m in _applied_multipliers(db).filter(scope).all()
+    }
+
+
 def calculate_heat_scores_response(heat_id: str, db: Session) -> HeatScoresResponse:
     pydantic_moves = _load_scored_moves(db, ScoredMoves.heat_id == heat_id)
     run_statuses = db.query(RunStatus).filter(RunStatus.heat_id == heat_id).all()
@@ -463,7 +545,9 @@ def calculate_heat_scores_response(heat_id: str, db: Session) -> HeatScoresRespo
     pydantic_bonuses = _load_scored_bonuses(db, ScoredMoves.heat_id == heat_id)
 
     athlete_moves_list = organise_moves_by_athlete_run_judge(
-        moves=pydantic_moves, bonuses=pydantic_bonuses
+        moves=pydantic_moves,
+        bonuses=pydantic_bonuses,
+        multipliers=_load_multipliers(db, RunMultiplier.heat_id == heat_id),
     )
     athlete_moves_with_judges = [
         AthleteMovesWithJudgeInfo(
@@ -664,6 +748,7 @@ def calculate_phase_scores(phase_id: str, db: Session) -> PhaseScoresResponse:
         moves=pydantic_moves,
         bonuses=pydantic_bonuses,
         number_of_runs=phase.number_of_runs,
+        multipliers=_load_multipliers(db, RunMultiplier.phase_id == phase_id),
     )
     athlete_moves_with_judges = [
         AthleteMovesWithJudgeInfo(

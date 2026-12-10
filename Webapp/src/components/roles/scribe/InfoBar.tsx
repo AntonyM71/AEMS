@@ -7,12 +7,21 @@ import Skeleton from "@mui/material/Skeleton"
 import Typography from "@mui/material/Typography"
 import React from "react"
 import { useSelector } from "react-redux"
-import { getScoredBonuses, getScoredMoves } from "../../../redux/atoms/scoring"
+import {
+	getMysteryMultiplier,
+	getScoredBonuses,
+	getScoredMoves
+} from "../../../redux/atoms/scoring"
 
 import { useGetManyAvailablebonusesGetQuery } from "../../../redux/services/aemsApi"
-import { calculateSingleJudgeRunScore } from "../../../utils/scoringUtils"
+import {
+	calculateSingleJudgeRunScore,
+	countedTimedMoveIds
+} from "../../../utils/scoringUtils"
 import { HeatScoreTable } from "../../competition/HeatScoreTable"
 import { SelectorDisplay } from "../../competition/MainSelector"
+import { DepthSelector } from "./InfoBar/DepthSelector"
+import { useUsesMysteryMultiplier } from "./useUsesMysteryMultiplier"
 import { PaddlerSelector } from "./InfoBar/PaddlerSelector"
 import { RunSelector } from "./InfoBar/Runselector"
 import ScoredMove, { AvailableBonusType } from "./InfoBar/ScoredMove"
@@ -46,6 +55,10 @@ export const InfoBar = ({
 			sheetIdList: [paddlerInfo.scoresheet]
 		},
 		{ refetchOnReconnect: true }
+	)
+
+	const usesMysteryMultiplier = useUsesMysteryMultiplier(
+		paddlerInfo.scoresheet
 	)
 
 	const handleOpen = () => setOpen(true)
@@ -85,6 +98,7 @@ export const InfoBar = ({
 					<CurrentScoreCalculation
 						availableMoves={availableMoves}
 						availableBonuses={availableBonuses}
+						usesMysteryMultiplier={usesMysteryMultiplier}
 					/>
 				</Grid>
 				<Grid size={6}>
@@ -93,6 +107,13 @@ export const InfoBar = ({
 				<Grid size={3}>
 					<RunSelector />
 				</Grid>
+				{usesMysteryMultiplier && (
+					<Grid size={12}>
+						<DepthSelector
+							disabled={isRunLocked || isFetchingScoredMoves}
+						/>
+					</Grid>
+				)}
 				<Grid size={12}>
 					<Divider />
 				</Grid>
@@ -116,24 +137,42 @@ export const InfoBar = ({
 
 export const CurrentScoreCalculation = ({
 	availableMoves,
-	availableBonuses
+	availableBonuses,
+	usesMysteryMultiplier = false
 }: {
 	availableMoves: movesType[] | undefined
 	availableBonuses: AvailableBonusType[] | undefined
+	usesMysteryMultiplier?: boolean
 }) => {
 	const scoredMoves = useSelector(getScoredMoves)
 	const scoredBonuses = useSelector(getScoredBonuses)
-	const currentScore = calculateSingleJudgeRunScore(
-		scoredMoves,
-		scoredBonuses,
-		availableMoves || [],
-		availableBonuses || []
-	)
+	const multiplier = useSelector(getMysteryMultiplier)
+	const run = (mysteryMultiplier: number) =>
+		calculateSingleJudgeRunScore(
+			scoredMoves,
+			scoredBonuses,
+			availableMoves || [],
+			availableBonuses || [],
+			mysteryMultiplier
+		).score
 
-	return <CurrentScore currentScore={currentScore.score} />
+	return (
+		<CurrentScore
+			currentScore={run(multiplier)}
+			multiplication={
+				usesMysteryMultiplier ? { sum: run(1), multiplier } : undefined
+			}
+		/>
+	)
 }
 
-export const CurrentScore = ({ currentScore }: { currentScore: number }) => (
+export const CurrentScore = ({
+	currentScore,
+	multiplication
+}: {
+	currentScore: number
+	multiplication?: { sum: number; multiplier: number }
+}) => (
 	<Paper
 		sx={{
 			padding: "0.5em",
@@ -142,7 +181,16 @@ export const CurrentScore = ({ currentScore }: { currentScore: number }) => (
 	>
 		<Typography>Score:</Typography>
 		<div style={{ textAlign: "center" }}>
-			<Typography>{currentScore}</Typography>
+			<Typography>
+				{multiplication ? currentScore.toFixed(2) : currentScore}
+			</Typography>
+			{multiplication && (
+				<Typography variant="caption" color="text.secondary">
+					{`${
+						multiplication.sum
+					} × ${multiplication.multiplier.toFixed(1)}`}
+				</Typography>
+			)}
 		</div>
 	</Paper>
 )
@@ -163,6 +211,12 @@ export const ScoredMoveList = ({
 	if (!availableMoves || !availableBonuses) {
 		return <Skeleton sx={{ width: "100%", height: "100%" }} />
 	}
+	const countedTimedIds = countedTimedMoveIds(
+		scoredMoves,
+		scoredBonuses,
+		availableMoves,
+		availableBonuses
+	)
 
 	return (
 		<Grid
@@ -190,6 +244,9 @@ export const ScoredMoveList = ({
 							availableMoves={availableMoves}
 							availableBonuses={availableBonuses}
 							chipActionsDisabled={isRunLocked}
+							isTimedInstanceCounted={countedTimedIds.has(
+								scoredMove.id
+							)}
 						/>
 					</Grid>
 				))}
