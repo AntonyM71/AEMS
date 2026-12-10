@@ -7,15 +7,14 @@ import {
 	useGetManyAvailablebonusesGetQuery,
 	useGetManyAvailablemovesGetQuery
 } from "../../../redux/services/aemsApi"
-import { calculateSingleJudgeRunScore } from "../../../utils/scoringUtils"
+import { depthBreakdown } from "../../../utils/judgeRunScores"
 import { AthleteInfo, CurrentScore } from "../scribe/InfoBar"
-import ScoredMove, { AvailableBonusType } from "../scribe/InfoBar/ScoredMove"
+import ScoredMove from "../scribe/InfoBar/ScoredMove"
 import { useUsesMysteryMultiplier } from "../scribe/useUsesMysteryMultiplier"
 import {
 	convertListToScoredBonusType,
 	convertListToScoredMovesType,
-	movesType,
-	scoredMovesType
+	movesType
 } from "../scribe/Interfaces"
 
 interface JudgeCardProps {
@@ -24,30 +23,6 @@ interface JudgeCardProps {
 	moveAndBonusData: ScoredMovesAndBonusesResponse
 	currentScore: number
 }
-
-// The sum before the judge's depth is applied, shown beside the multiplied total.
-const depthBreakdown = (
-	usesMysteryMultiplier: boolean,
-	judge: number,
-	scoredMoves: scoredMovesType[],
-	moveAndBonusData: ScoredMovesAndBonusesResponse | undefined,
-	availableMoves: movesType[],
-	availableBonuses: AvailableBonusType[]
-) =>
-	usesMysteryMultiplier
-		? {
-				multiplier: moveAndBonusData?.mystery_multipliers?.[judge] ?? 1,
-				sum: calculateSingleJudgeRunScore(
-					scoredMoves,
-					convertListToScoredBonusType(
-						moveAndBonusData?.bonuses ?? []
-					),
-					availableMoves,
-					availableBonuses,
-					1
-				).score
-		  }
-		: undefined
 
 export const JudgeCard = ({
 	judge,

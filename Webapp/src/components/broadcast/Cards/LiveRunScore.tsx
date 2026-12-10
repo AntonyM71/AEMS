@@ -1,7 +1,6 @@
 import { Variant } from "@mui/material/styles/createTypography"
 import { useMemo } from "react"
 import {
-	ScoredMovesAndBonusesResponse,
 	useGetHeatPhasesGetHeatInfoHeatIdPhaseGetQuery,
 	useGetManyAvailablebonusesGetQuery,
 	useGetManyAvailablemovesGetQuery
@@ -10,9 +9,9 @@ import {
 	useAthleteMovesAndBonusesStreamQuery,
 	useRunStatusStreamQuery
 } from "../../../redux/services/streamingApi"
+import { judgeRunScores } from "../../../utils/judgeRunScores"
 import { OverlayControlState } from "../../Interfaces"
 import { FinalScore } from "../../roles/headJudge/FinalScore"
-import { calculateMoveAndBonusScore } from "../../roles/headJudge/headJudge"
 import { AvailableBonusType } from "../../roles/scribe/InfoBar/ScoredMove"
 import { movesType } from "../../roles/scribe/Interfaces"
 /** Every judge's live score for the selected athlete's run, with its locked
@@ -53,34 +52,16 @@ export const useLiveRunScore = (overlayControlState: OverlayControlState) => {
 		skip: !canQuery
 	})
 
-	const allJudgeScores = useMemo(() => {
-		const newScores: Record<string, number> = {}
-		if (!streamMoveData) {
-			return newScores
-		}
-		const judgeNumbers = Array.from({ length: maxJudges }, (_, i) =>
-			String(i + 1)
-		)
-		judgeNumbers.forEach((jid) => {
-			const filteredData: ScoredMovesAndBonusesResponse = {
-				moves:
-					streamMoveData.moves?.filter((m) => m.judge_id === jid) ??
-					[],
-				bonuses:
-					streamMoveData.bonuses?.filter((b) => b.judge_id === jid) ??
-					[],
-				mystery_multipliers: streamMoveData.mystery_multipliers
-			}
-			newScores[jid] = calculateMoveAndBonusScore(
-				filteredData,
+	const { allJudgeScores } = useMemo(
+		() =>
+			judgeRunScores(
+				maxJudges,
+				streamMoveData,
 				(availableMoves.data ?? []) as movesType[],
-				(availableBonuses.data ?? []) as AvailableBonusType[],
-				jid
-			)
-		})
-
-		return newScores
-	}, [streamMoveData, maxJudges, availableMoves.data, availableBonuses.data])
+				(availableBonuses.data ?? []) as AvailableBonusType[]
+			),
+		[streamMoveData, maxJudges, availableMoves.data, availableBonuses.data]
+	)
 
 	const status = runStatus ?? { locked: false, did_not_start: false }
 
