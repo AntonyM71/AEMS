@@ -37,7 +37,6 @@ alembic upgrade head                              # apply migrations (REQUIRED b
 uvicorn main:socket_app --reload                         # run dev server (http://localhost:8000, docs at /docs)
 uv run python -m pytest                           # run all backend tests
 uv run python -m pytest path/to/test.py::test_fn # run a single test
-uv run python -m pytest integration/ --no-cov   # real-Postgres tests (need a migrated DB; see ADR013)
 uv run ruff check .                               # lint
 uv run ruff format .                              # format
 alembic revision --autogenerate -m "message"      # create a migration after model changes
@@ -82,6 +81,8 @@ docker compose -f docker-compose.graphics.yaml up --build   # serves on http://l
 ```
 
 ## Testing Philosophy
+
+Where each kind of test lives: [CODING_STANDARDS.md](CODING_STANDARDS.md#where-tests-go).
 
 Prefer integration-style tests that assert outcomes that matter to users, over tests that only check internals or that code runs without crashing.
 

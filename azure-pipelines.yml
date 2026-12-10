@@ -31,56 +31,6 @@ jobs:
         displayName: "Publish Python Test Results"
         condition: succeededOrFailed()
 
-  - job: IntegrationTests
-    displayName: "Database Integration Tests"
-    steps:
-      - script: |
-          docker run -d --name postgres-integration \
-            -e POSTGRES_USER=postgres \
-            -e POSTGRES_HOST_AUTH_METHOD=trust \
-            -e POSTGRES_DB=postgres \
-            -p 5432:5432 \
-            postgres:17
-          for i in $(seq 1 30); do
-            docker exec postgres-integration pg_isready -U postgres && break || sleep 2
-          done
-        displayName: "Start PostgreSQL"
-
-      - script: |
-          python3 -m venv $(Agent.TempDirectory)/uv-env
-          $(Agent.TempDirectory)/uv-env/bin/pip install uv
-          $(Agent.TempDirectory)/uv-env/bin/uv venv
-          $(Agent.TempDirectory)/uv-env/bin/uv sync --dev --locked
-        displayName: "Setup Python Environment"
-        workingDirectory: $(Build.SourcesDirectory)/Server
-
-      - script: |
-          CONNECTION_STRING=postgresql://postgres@localhost:5432/postgres \
-            REDIS_URL=memory \
-            $(Build.SourcesDirectory)/Server/.venv/bin/alembic upgrade head
-        displayName: "Migrate Database"
-        workingDirectory: $(Build.SourcesDirectory)/Server
-
-      - script: |
-          CONNECTION_STRING=postgresql://postgres@localhost:5432/postgres \
-            $(Build.SourcesDirectory)/Server/.venv/bin/python -m pytest integration/ \
-            --junitxml=integration-results.xml --no-cov
-        displayName: "Run Integration Tests"
-        workingDirectory: $(Build.SourcesDirectory)/Server
-
-      - task: PublishTestResults@2
-        inputs:
-          testResultsFormat: "JUnit"
-          testResultsFiles: "$(Build.SourcesDirectory)/Server/integration-results.xml"
-          failTaskOnFailedTests: true
-        displayName: "Publish Integration Test Results"
-        condition: succeededOrFailed()
-
-      - script: |
-          docker stop postgres-integration && docker rm postgres-integration
-        displayName: "Stop Services"
-        condition: always()
-
   - job: PerformanceTests
     displayName: "Performance Benchmarks"
     steps:

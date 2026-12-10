@@ -15,15 +15,23 @@ interface ScoredMove {
 	direction: string
 }
 
+const postScore = (
+	request: APIRequestContext,
+	data: TestData,
+	moves: { id: string; move_id: string; direction: string }[],
+	requestId: string = nextUuid7()
+) =>
+	request.post(
+		`${BACKEND_URL}/addUpdateAthleteScore/${data.heatId}/${data.athleteId}/${RUN_NUMBER}/${JUDGE_ID}?phase_id=${data.phaseId}`,
+		{ data: { moves, bonuses: [], request_id: requestId } }
+	)
+
 const submitScore = async (
 	request: APIRequestContext,
 	data: TestData,
 	moves: { id: string; move_id: string; direction: string }[]
 ): Promise<void> => {
-	const response = await request.post(
-		`${BACKEND_URL}/addUpdateAthleteScore/${data.heatId}/${data.athleteId}/${RUN_NUMBER}/${JUDGE_ID}?phase_id=${data.phaseId}`,
-		{ data: { moves, bonuses: [], request_id: nextUuid7() } }
-	)
+	const response = await postScore(request, data, moves)
 	expect(response.status()).toBe(200)
 }
 
@@ -78,6 +86,45 @@ test.describe("score submission", () => {
 		expect(afterSecond).toHaveLength(2)
 		expect(identify(afterSecond)).toEqual(
 			identify([firstMove, secondMove] as ScoredMove[])
+		)
+	})
+
+	// Scribe screens retry and reconnect, so an older request can reach the
+	// server after a newer one has already applied. It must not overwrite it.
+	test("an older submission arriving after a newer one is rejected and the newer one stays", async ({
+		request
+	}) => {
+		const data = await setupTestData(request)
+		const [first, second] = await fetchTwoMoves(request, BACKEND_URL, data.scoresheetId)
+		const olderId = nextUuid7()
+		const newerId = nextUuid7()
+		const olderMove = { id: randomUUID(), move_id: first.moveId, direction: first.direction }
+		const newerMove = { id: randomUUID(), move_id: second.moveId, direction: second.direction }
+
+		const newer = await postScore(request, data, [newerMove], newerId)
+		expect(newer.status()).toBe(200)
+		const older = await postScore(request, data, [olderMove], olderId)
+
+		expect(older.status()).toBe(409)
+		expect(identify(await readBackMoves(request, data))).toEqual(
+			identify([newerMove] as ScoredMove[])
+		)
+	})
+
+	test("resubmitting the same request id is accepted and replaces the moves", async ({
+		request
+	}) => {
+		const data = await setupTestData(request)
+		const [first, second] = await fetchTwoMoves(request, BACKEND_URL, data.scoresheetId)
+		const requestId = nextUuid7()
+		const firstMove = { id: randomUUID(), move_id: first.moveId, direction: first.direction }
+		const secondMove = { id: randomUUID(), move_id: second.moveId, direction: second.direction }
+
+		expect((await postScore(request, data, [firstMove], requestId)).status()).toBe(200)
+		expect((await postScore(request, data, [secondMove], requestId)).status()).toBe(200)
+
+		expect(identify(await readBackMoves(request, data))).toEqual(
+			identify([secondMove] as ScoredMove[])
 		)
 	})
 
