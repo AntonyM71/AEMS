@@ -8,7 +8,6 @@ from uuid import UUID
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
 from app.scoring.customScoringEndpoints import (
@@ -16,7 +15,6 @@ from app.scoring.customScoringEndpoints import (
     UpdatedRideMetaData,
     _load_multipliers,
     assemble_phase_scores,
-    check_run_is_locked,
     copy_message_to_db,
     get_athlete_moves_and_bonuses,
     get_heat_info_logic,
@@ -24,13 +22,13 @@ from app.scoring.customScoringEndpoints import (
     on_run_status,
     update_athlete_score,
 )
+from app.scoring.run_status import RunKey
+from app.scoring.run_submission import StaleSubmissionError, UpdatingLockedRunError
 from app.scoring.scoring_logic import (
     AddUpdateScoredMovesRequest,
     AthleteScoreInfo,
     AthleteScores,
     JudgeScores,
-    PydanticScoredBonuses,
-    PydanticScoredMoves,
     RunScores,
 )
 from db.models import (
@@ -129,62 +127,6 @@ def test_get_heat_info_logic(
     assert result[0].last_name == mock_athlete.last_name
     assert result[0].bib == mock_athlete.bib
     assert result[0].event_name == mock_event.name
-
-
-def test_check_run_is_locked_returns_true_when_locked(mock_db_session: Session) -> None:
-    # Configure mock database response
-    mock_db_session.query.return_value.filter.return_value.first.return_value = (
-        RunStatus(
-            id=UUID("e2d65876-01b5-4607-8caf-ad0740f9e3e2"),
-            heat_id=UUID("8fa0fe12-12e3-4020-892a-ffffe96f676d"),
-            athlete_id=UUID("c7476320-6c48-11ee-b962-0242ac120002"),
-            run_number=1,
-            phase_id=UUID("942e908e-b074-48b7-926a-59b9dd214dc7"),
-            locked=True,
-            did_not_start=False,
-        )
-    )
-
-    # Call the function
-    result = check_run_is_locked(
-        db=mock_db_session,
-        heat_id="8fa0fe12-12e3-4020-892a-ffffe96f676d",
-        athlete_id="c7476320-6c48-11ee-b962-0242ac120002",
-        run_number="1",
-        phase_id="942e908e-b074-48b7-926a-59b9dd214dc7",
-    )
-
-    # Verify the result
-    assert result is True
-
-
-def test_check_run_is_locked_returns_false_when_not_locked(
-    mock_db_session: Session,
-) -> None:
-    # Configure mock database response
-    mock_db_session.query.return_value.filter.return_value.first.return_value = (
-        RunStatus(
-            id=UUID("e2d65876-01b5-4607-8caf-ad0740f9e3e2"),
-            heat_id=UUID("8fa0fe12-12e3-4020-892a-ffffe96f676d"),
-            athlete_id=UUID("c7476320-6c48-11ee-b962-0242ac120002"),
-            run_number=1,
-            phase_id=UUID("942e908e-b074-48b7-926a-59b9dd214dc7"),
-            locked=False,
-            did_not_start=False,
-        )
-    )
-
-    # Call the function
-    result = check_run_is_locked(
-        db=mock_db_session,
-        heat_id="8fa0fe12-12e3-4020-892a-ffffe96f676d",
-        athlete_id="c7476320-6c48-11ee-b962-0242ac120002",
-        run_number="1",
-        phase_id="942e908e-b074-48b7-926a-59b9dd214dc7",
-    )
-
-    # Verify the result
-    assert result is False
 
 
 def test_get_athlete_moves_and_bonuses(mock_db_session: Session) -> None:
@@ -353,25 +295,6 @@ async def test_get_moves_from_server_returns_moves_and_metadata(
     assert result["athlete_id"] == athlete_id
     assert result["movesAndBonuses"]["moves"] == []
     assert result["movesAndBonuses"]["bonuses"] == []
-
-
-def test_check_run_is_locked_returns_false_when_no_status(
-    mock_db_session: Session,
-) -> None:
-    # Configure mock database response
-    mock_db_session.query.return_value.filter.return_value.first.return_value = None
-
-    # Call the function
-    result = check_run_is_locked(
-        db=mock_db_session,
-        heat_id="8fa0fe12-12e3-4020-892a-ffffe96f676d",
-        athlete_id="c7476320-6c48-11ee-b962-0242ac120002",
-        run_number="1",
-        phase_id="942e908e-b074-48b7-926a-59b9dd214dc7",
-    )
-
-    # Verify the result
-    assert result is False
 
 
 def _v7(ms: int, suffix: int = 0) -> UUID:
@@ -892,82 +815,120 @@ async def test_on_run_status_keeps_the_event_loop_free_while_writing() -> None:
     )
 
 
-@pytest.mark.asyncio
-async def test_update_athlete_score_persists_and_broadcasts(
-    mock_db_session: Session,
-) -> None:
-    heat_id = str(uuid.uuid4())
-    athlete_id = str(uuid.uuid4())
-    judge_id = str(uuid.uuid4())
-    phase_id = str(uuid.uuid4())
-    # one .filter() call with 4 conditions, then .first() -- see check_run_is_locked
-    mock_db_session.query.return_value.filter.return_value.first.return_value = None
-    request = AddUpdateScoredMovesRequest(
+def _route_args() -> dict:
+    return {
+        "heat_id": str(uuid.uuid4()),
+        "athlete_id": str(uuid.uuid4()),
+        "run_number": "1",
+        "judge_id": str(uuid.uuid4()),
+        "phase_id": str(uuid.uuid4()),
+    }
+
+
+def _any_request() -> AddUpdateScoredMovesRequest:
+    return AddUpdateScoredMovesRequest(
         moves=[], bonuses=[], request_id=_v7(1_700_000_000_000)
     )
 
+
+@pytest.mark.asyncio
+async def test_update_athlete_score_submits_the_judges_run_and_broadcasts(
+    mock_db_session: Session,
+) -> None:
+    args = _route_args()
+    request = _any_request()
+
     with (
+        patch("app.scoring.customScoringEndpoints.submit_scores") as mock_submit,
         patch("app.scoring.customScoringEndpoints.sio.emit") as mock_emit,
         patch(
             "app.scoring.customScoringEndpoints.get_moves_from_server"
         ) as mock_get_moves,
     ):
-        mock_get_moves.return_value = {"heat_id": heat_id}
+        mock_get_moves.return_value = {"heat_id": args["heat_id"]}
         await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
+            **args, scored_moves_list=request, db=mock_db_session
         )
 
-    assert mock_db_session.commit.called
+    mock_submit.assert_called_once_with(
+        mock_db_session,
+        RunKey(args["heat_id"], args["phase_id"], args["athlete_id"], 1),
+        args["judge_id"],
+        request,
+    )
     mock_emit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
-async def test_update_athlete_score_rejects_locked_run(
-    mock_db_session: Session,
+@pytest.mark.parametrize("rejection", [UpdatingLockedRunError, StaleSubmissionError])
+async def test_update_athlete_score_answers_409_and_broadcasts_nothing_when_rejected(
+    mock_db_session: Session, rejection: type[Exception]
 ) -> None:
-    heat_id = str(uuid.uuid4())
-    athlete_id = str(uuid.uuid4())
-    judge_id = str(uuid.uuid4())
-    phase_id = str(uuid.uuid4())
-    mock_db_session.query.return_value.filter.return_value.first.return_value = (
-        RunStatus(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number=1,
-            phase_id=phase_id,
-            locked=True,
-            did_not_start=False,
-        )
-    )
-    unbeatable_request_id = _v7(9_999_999_999_999)
-    request = AddUpdateScoredMovesRequest(
-        moves=[], bonuses=[], request_id=unbeatable_request_id
-    )
-
     with (
+        patch(
+            "app.scoring.customScoringEndpoints.submit_scores",
+            side_effect=rejection("rejected"),
+        ),
         patch("app.scoring.customScoringEndpoints.sio.emit") as mock_emit,
         pytest.raises(HTTPException) as exc_info,
     ):
         await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
+            **_route_args(), scored_moves_list=_any_request(), db=mock_db_session
         )
 
     assert exc_info.value.status_code == 409
-    assert not mock_db_session.commit.called
-    assert not mock_db_session.bulk_save_objects.called
     mock_emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_update_athlete_score_unrelated_failure_stays_500(
+    mock_db_session: Session,
+) -> None:
+    with (
+        patch(
+            "app.scoring.customScoringEndpoints.submit_scores",
+            side_effect=RuntimeError("boom"),
+        ),
+        pytest.raises(HTTPException) as exc_info,
+    ):
+        await update_athlete_score(
+            **_route_args(), scored_moves_list=_any_request(), db=mock_db_session
+        )
+
+    assert exc_info.value.status_code == 500
+
+
+def test_copy_message_to_db_sets_the_run_status_and_commits(
+    mock_db_session: Session,
+) -> None:
+    payload = {
+        "id": str(uuid.uuid4()),
+        "heat_id": str(uuid.uuid4()),
+        "athlete_id": str(uuid.uuid4()),
+        "phase_id": str(uuid.uuid4()),
+        "run_number": 2,
+        "did_not_start": True,
+        "locked": True,
+    }
+
+    with (
+        patch(
+            "app.scoring.customScoringEndpoints.transaction_session_context_manager"
+        ) as mock_context_manager,
+        patch("app.scoring.customScoringEndpoints.set_run_status") as mock_set,
+    ):
+        mock_context_manager.return_value.__enter__.return_value = mock_db_session
+        mock_context_manager.return_value.__exit__.return_value = None
+        copy_message_to_db(json.dumps(payload))
+
+    mock_set.assert_called_once_with(
+        mock_db_session,
+        RunKey(payload["heat_id"], payload["phase_id"], payload["athlete_id"], 2),
+        status_id=UUID(payload["id"]),
+        locked=True,
+        did_not_start=True,
+    )
+    assert mock_db_session.commit.called
 
 
 @pytest.mark.parametrize(
@@ -986,8 +947,6 @@ def test_identifier_validation_accepts_only_v7(
     expect_valid: bool,  # noqa: FBT001
 ) -> None:
     heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
-    mock_db_session.query.return_value.filter.return_value.first.return_value = None
-    mock_db_session.execute.return_value.first.return_value = ("won",)
 
     response = client.post(
         f"/addUpdateAthleteScore/{heat_id}/{athlete_id}/1/{judge_id}"
@@ -1013,144 +972,6 @@ def test_identifier_validation_rejects_a_missing_identifier(
     )
 
     assert response.status_code == 422
-
-
-@pytest.mark.asyncio
-async def test_update_athlete_score_rejects_a_stale_submission(
-    mock_db_session: Session,
-) -> None:
-    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
-    mock_db_session.query.return_value.filter.return_value.first.return_value = None
-    mock_db_session.execute.return_value.first.return_value = None
-    request = AddUpdateScoredMovesRequest(
-        moves=[], bonuses=[], request_id=_v7(1_700_000_000_000)
-    )
-
-    with (
-        patch("app.scoring.customScoringEndpoints.sio.emit") as mock_emit,
-        pytest.raises(HTTPException) as exc_info,
-    ):
-        await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
-        )
-
-    assert exc_info.value.status_code == 409
-    assert not mock_db_session.bulk_save_objects.called
-    assert not mock_db_session.commit.called
-    mock_emit.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_update_athlete_score_persists_a_winning_submission(
-    mock_db_session: Session,
-) -> None:
-    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
-    move_id = uuid.uuid4()
-    bonus_id = uuid.uuid4()
-    move = PydanticScoredMoves(id=uuid.uuid4(), move_id=move_id, direction="L")
-    bonus = PydanticScoredBonuses(id=uuid.uuid4(), bonus_id=bonus_id, move_id=move_id)
-    mock_db_session.query.return_value.filter.return_value.first.return_value = None
-    mock_db_session.execute.return_value.first.return_value = (_v7(1_700_000_000_001),)
-    request = AddUpdateScoredMovesRequest(
-        moves=[move], bonuses=[bonus], request_id=_v7(1_700_000_000_001)
-    )
-
-    with (
-        patch("app.scoring.customScoringEndpoints.sio.emit") as mock_emit,
-        patch(
-            "app.scoring.customScoringEndpoints.get_moves_from_server"
-        ) as mock_get_moves,
-    ):
-        mock_get_moves.return_value = {"heat_id": heat_id}
-        await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
-        )
-
-    assert mock_db_session.commit.called
-    saved_moves, saved_bonuses = (
-        call.args[0] for call in mock_db_session.bulk_save_objects.call_args_list
-    )
-    assert [m.move_id for m in saved_moves] == [move_id]
-    assert [b.bonus_id for b in saved_bonuses] == [bonus_id]
-    mock_emit.assert_awaited_once()
-
-
-@pytest.mark.asyncio
-async def test_update_athlete_score_unrelated_failure_stays_500(
-    mock_db_session: Session,
-) -> None:
-    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
-    request = AddUpdateScoredMovesRequest(
-        moves=[], bonuses=[], request_id=_v7(1_700_000_000_000)
-    )
-
-    with (
-        patch(
-            "app.scoring.customScoringEndpoints._persist_athlete_score",
-            side_effect=RuntimeError("boom"),
-        ),
-        pytest.raises(HTTPException) as exc_info,
-    ):
-        await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
-        )
-
-    assert exc_info.value.status_code == 500
-
-
-def test_copy_message_to_db_upserts_on_the_run_key(
-    mock_db_session: Session,
-) -> None:
-    payload = {
-        "id": str(uuid.uuid4()),
-        "heat_id": str(uuid.uuid4()),
-        "athlete_id": str(uuid.uuid4()),
-        "phase_id": str(uuid.uuid4()),
-        "run_number": 1,
-        "did_not_start": True,
-        "locked": True,
-    }
-
-    with patch(
-        "app.scoring.customScoringEndpoints.transaction_session_context_manager"
-    ) as mock_context_manager:
-        mock_context_manager.return_value.__enter__.return_value = mock_db_session
-        mock_context_manager.return_value.__exit__.return_value = None
-        copy_message_to_db(json.dumps(payload))
-
-    assert mock_db_session.commit.called
-    executed_statement = mock_db_session.execute.call_args[0][0]
-    compiled = executed_statement.compile(dialect=postgresql.dialect())
-    assert "ON CONFLICT" in str(compiled)
-    assert "DO UPDATE SET" in str(compiled)
-    assert set(compiled.params) >= {
-        "heat_id",
-        "phase_id",
-        "athlete_id",
-        "run_number",
-        "locked",
-        "did_not_start",
-    }
-    assert compiled.params["locked"] is True
-    assert compiled.params["did_not_start"] is True
 
 
 @pytest.mark.parametrize("value", [None, 1.0, 1.1, 1.5, 1.6, 2.0])
@@ -1210,100 +1031,6 @@ def test_a_timed_instance_of_sixty_seconds_is_accepted() -> None:
 def test_a_timed_instance_over_sixty_seconds_is_rejected() -> None:
     with pytest.raises(ValueError, match="less than or equal to 60"):
         _timed_move_request(61)
-
-
-async def _submit(mock_db_session: Session, multiplier: float | None) -> list:
-    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
-    mock_db_session.query.return_value.filter.return_value.first.return_value = None
-    mock_db_session.execute.return_value.first.return_value = (_v7(1_700_000_000_001),)
-    request = AddUpdateScoredMovesRequest(
-        moves=[],
-        bonuses=[],
-        request_id=_v7(1_700_000_000_001),
-        mystery_multiplier=multiplier,
-    )
-    with (
-        patch("app.scoring.customScoringEndpoints.sio.emit"),
-        patch(
-            "app.scoring.customScoringEndpoints.get_moves_from_server"
-        ) as mock_get_moves,
-    ):
-        mock_get_moves.return_value = {"heat_id": heat_id}
-        await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
-        )
-    return [judge_id, mock_db_session.add.call_args_list]
-
-
-@pytest.mark.asyncio
-async def test_a_submitted_multiplier_is_stored_under_the_submitting_judge(
-    mock_db_session: Session,
-) -> None:
-    judge_id, adds = await _submit(mock_db_session, 1.8)
-
-    (stored,) = (c.args[0] for c in adds if isinstance(c.args[0], RunMultiplier))
-    assert (stored.judge_id, stored.multiplier, stored.run_number) == (
-        judge_id,
-        1.8,
-        "1",
-    )
-
-
-@pytest.mark.asyncio
-async def test_a_submission_without_a_multiplier_stores_none(
-    mock_db_session: Session,
-) -> None:
-    _judge_id, adds = await _submit(mock_db_session, None)
-
-    assert not [c for c in adds if isinstance(c.args[0], RunMultiplier)]
-    assert mock_db_session.commit.called
-
-
-@pytest.mark.asyncio
-async def test_a_locked_run_rejects_a_changed_multiplier(
-    mock_db_session: Session,
-) -> None:
-    heat_id, athlete_id, judge_id, phase_id = (str(uuid.uuid4()) for _ in range(4))
-    mock_db_session.query.return_value.filter.return_value.first.return_value = (
-        RunStatus(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number=1,
-            phase_id=phase_id,
-            locked=True,
-            did_not_start=False,
-        )
-    )
-    request = AddUpdateScoredMovesRequest(
-        moves=[],
-        bonuses=[],
-        request_id=_v7(9_999_999_999_999),
-        mystery_multiplier=2.0,
-    )
-
-    with (
-        patch("app.scoring.customScoringEndpoints.sio.emit"),
-        pytest.raises(HTTPException) as exc_info,
-    ):
-        await update_athlete_score(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number="1",
-            judge_id=judge_id,
-            phase_id=phase_id,
-            scored_moves_list=request,
-            db=mock_db_session,
-        )
-
-    assert exc_info.value.status_code == 409
-    assert not mock_db_session.add.called
-    assert not mock_db_session.commit.called
 
 
 def test_loaded_multipliers_are_keyed_by_athlete_run_and_judge(

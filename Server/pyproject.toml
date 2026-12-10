@@ -36,7 +36,7 @@ extend-immutable-calls = [
     "fastapi.params.Query",
 ]
 [tool.pytest.ini_options]
-addopts = ["--cov=.", "--cov-report=term-missing", "--ignore=performance"]
+addopts = ["--cov=.", "--cov-report=term-missing", "--ignore=performance", "--ignore=integration"]
 pythonpath = ["."]
 [tool.coverage.run]
 omit = ["*/tests/*"]
