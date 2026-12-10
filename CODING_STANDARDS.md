@@ -18,10 +18,11 @@ Write each test in the cheapest tier that can fail for the right reason.
 | --- | --- | --- | --- |
 | Backend unit | `Server/app/<area>/tests/` | the Python environment only; the database session is mocked | scoring and ranking logic, parsing, and what a route does with the outcome of its collaborators |
 | Frontend unit | beside the code (`__tests__/`, `*.spec.ts`) | Jest, with MSW for the API | Redux behaviour and what the user sees |
-| End to end | `e2e/tests/` | the whole stack on real Postgres, no mocking | any rule only a database can prove (stale submissions, upserts, replace in one transaction, locks, moving an athlete between heats), socket flows, and user workflows |
+| End to end | `e2e/tests/` | the whole stack on real Postgres, no mocking | user workflows, socket flows, and any rule only a database can prove |
+| End to end, `@api` subset | tagged `@api` in `e2e/tests/` | the backend and Postgres only; no frontend, no browser | database rules reached through the API: stale submissions, upserts, replace in one transaction, locks, moving an athlete between heats |
 | Performance | `Server/performance/` | real Postgres, its own CI job | speed and event-loop behaviour, not correctness |
 
-- A unit test never needs a database or a network. A test that needs Postgres is an end-to-end test; reach the rule through the API with Playwright's `request`, and use a browser only for a user workflow.
+- A unit test never needs a database or a network. A test that needs Postgres is an end-to-end test. Reach a database rule through the API with Playwright's `request` and tag it `@api`; use a browser only for a user workflow.
 - Patch a collaborator at its interface (`submit_scores`, `set_run_status`) and assert what the caller does with the result. Do not assert on query shapes or on how a mocked session was called.
 - Prove each rule once, in the tier that can prove it. A rule covered end to end needs no mocked-session copy.
 
