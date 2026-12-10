@@ -13,13 +13,18 @@ from fastapi import (
 )
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 from sqlalchemy import ColumnElement, Text, cast, func, select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import InstrumentedAttribute, Query, Session
 
 from app.common.socket_manager import sio
 from app.scoresheetEndpoints import (
     PydanticAvailableBonuses,
     PydanticAvailableMoves,
+)
+from app.scoring.run_status import RunKey, set_run_status
+from app.scoring.run_submission import (
+    StaleSubmissionError,
+    UpdatingLockedRunError,
+    submit_scores,
 )
 from app.scoring.scoring_logic import (
     AddUpdateScoredMovesRequest,
@@ -44,7 +49,6 @@ from db.models import (
     Phase,
     RunMultiplier,
     RunStatus,
-    RunUpdate,
     ScoredBonuses,
     ScoredMoves,
     ScoreSheet,
@@ -135,163 +139,6 @@ def get_heat_phases(
     return TypeAdapter(list[PhaseResponse]).validate_python(phase_info)
 
 
-class UpdatingLockedRunError(Exception):
-    pass
-
-
-class StaleSubmissionError(Exception):
-    pass
-
-
-def _advance_watermark_if_newer(
-    db: Session,
-    heat_id: str,
-    athlete_id: str,
-    phase_id: str,
-    run_number: str,
-    judge_id: str,
-    request_id: UUID,
-) -> bool:
-    watermark_upsert = pg_insert(RunUpdate).values(
-        heat_id=heat_id,
-        athlete_id=athlete_id,
-        phase_id=phase_id,
-        run_number=run_number,
-        judge_id=judge_id,
-        request_id=request_id,
-    )
-    watermark_upsert = watermark_upsert.on_conflict_do_update(
-        index_elements=["heat_id", "athlete_id", "phase_id", "run_number", "judge_id"],
-        set_={"request_id": watermark_upsert.excluded.request_id},
-        where=RunUpdate.request_id <= watermark_upsert.excluded.request_id,
-    ).returning(RunUpdate.request_id)
-    return db.execute(watermark_upsert).first() is not None
-
-
-def _replace_run_multiplier(
-    db: Session,
-    *,
-    heat_id: str,
-    athlete_id: str,
-    phase_id: str,
-    run_number: str,
-    judge_id: str,
-    multiplier: float | None,
-) -> None:
-    """Stores the judge's depth for the run, or clears it when none is sent."""
-    db.query(RunMultiplier).filter(
-        RunMultiplier.heat_id == heat_id,
-        RunMultiplier.athlete_id == athlete_id,
-        RunMultiplier.phase_id == phase_id,
-        RunMultiplier.run_number == run_number,
-        RunMultiplier.judge_id == judge_id,
-    ).delete()
-    if multiplier is not None:
-        db.add(
-            RunMultiplier(
-                heat_id=heat_id,
-                athlete_id=athlete_id,
-                phase_id=phase_id,
-                run_number=run_number,
-                judge_id=judge_id,
-                multiplier=multiplier,
-            )
-        )
-
-
-def _persist_athlete_score(
-    db: Session,
-    heat_id: str,
-    athlete_id: str,
-    run_number: str,
-    judge_id: str,
-    phase_id: str,
-    scored_moves_list: AddUpdateScoredMovesRequest,
-) -> "UpdatedRideMetaData":
-    with db.begin():
-        run_is_locked = check_run_is_locked(
-            db=db,
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number=run_number,
-            phase_id=phase_id,
-        )
-        if run_is_locked:
-            msg = "Score Update not processed as the run is locked"
-            raise UpdatingLockedRunError(msg)
-
-        is_newest_submission = _advance_watermark_if_newer(
-            db=db,
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            phase_id=phase_id,
-            run_number=run_number,
-            judge_id=judge_id,
-            request_id=scored_moves_list.request_id,
-        )
-        if not is_newest_submission:
-            msg = "Score Update not processed as a newer submission already applied"
-            raise StaleSubmissionError(msg)
-
-        scored_moves = (
-            db.query(ScoredMoves.id)
-            .filter(ScoredMoves.heat_id == heat_id)
-            .filter(ScoredMoves.athlete_id == athlete_id)
-            .filter(ScoredMoves.run_number == run_number)
-            .filter(ScoredMoves.judge_id == judge_id)
-        )
-
-        delete_scored_bonuses_statement = ScoredBonuses.__table__.delete().where(
-            ScoredBonuses.move_id.in_(scored_moves)
-        )
-        db.execute(delete_scored_bonuses_statement)
-        delete_scored_moves_statement = ScoredMoves.__table__.delete().where(
-            ScoredMoves.id.in_(scored_moves)
-        )
-        db.execute(delete_scored_moves_statement)
-
-        db.bulk_save_objects(
-            [
-                ScoredMoves(
-                    **move.model_dump(),
-                    judge_id=judge_id,
-                    heat_id=heat_id,
-                    phase_id=phase_id,
-                    athlete_id=athlete_id,
-                    run_number=run_number,
-                )
-                for move in scored_moves_list.moves
-            ]
-        )
-        db.bulk_save_objects(
-            [
-                ScoredBonuses(
-                    **bonus.model_dump(),
-                    judge_id=judge_id,
-                )
-                for bonus in scored_moves_list.bonuses
-            ]
-        )
-        _replace_run_multiplier(
-            db,
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            phase_id=phase_id,
-            run_number=run_number,
-            judge_id=judge_id,
-            multiplier=scored_moves_list.mystery_multiplier,
-        )
-
-        db.commit()
-        return UpdatedRideMetaData(
-            heat_id=heat_id,
-            athlete_id=athlete_id,
-            run_number=run_number,
-            judge_id=judge_id,
-            phase_id=phase_id,
-        )
-
-
 @scoring_router.post(
     "/addUpdateAthleteScore/{heat_id}/{athlete_id}/{run_number}/{judge_id}"
 )
@@ -305,15 +152,16 @@ async def update_athlete_score(
     db: Session = Depends(get_transaction_session),
 ) -> None:
     try:
-        websocket_message = await anyio.to_thread.run_sync(
-            _persist_athlete_score,
-            db,
-            heat_id,
-            athlete_id,
-            run_number,
-            judge_id,
-            phase_id,
-            scored_moves_list,
+        run = RunKey(heat_id, phase_id, athlete_id, int(run_number))
+        await anyio.to_thread.run_sync(
+            submit_scores, db, run, judge_id, scored_moves_list
+        )
+        websocket_message = UpdatedRideMetaData(
+            heat_id=heat_id,
+            athlete_id=athlete_id,
+            run_number=run_number,
+            judge_id=judge_id,
+            phase_id=phase_id,
         )
         scored_data = await get_moves_from_server(websocket_message)
         await sio.emit(
@@ -807,39 +655,19 @@ async def on_run_status_disconnect(sid: str) -> None:
 
 
 def copy_message_to_db(data: str) -> None:
-    run_status = RunStatusSchema.model_validate_json(data)
-    with transaction_session_context_manager() as db:
-        upsert_statement = pg_insert(RunStatus).values(
-            id=run_status.id,
-            heat_id=run_status.heat_id,
-            run_number=run_status.run_number,
-            phase_id=run_status.phase_id,
-            athlete_id=run_status.athlete_id,
-            locked=run_status.locked,
-            did_not_start=run_status.did_not_start,
-        )
-        upsert_statement = upsert_statement.on_conflict_do_update(
-            index_elements=["heat_id", "phase_id", "athlete_id", "run_number"],
-            set_={
-                "locked": upsert_statement.excluded.locked,
-                "did_not_start": upsert_statement.excluded.did_not_start,
-            },
-        )
-        db.execute(upsert_statement)
-        db.commit()
-
-
-def check_run_is_locked(
-    db: Session, heat_id: str, athlete_id: str, run_number: str, phase_id: str
-) -> bool:
-    existing_run_status = (
-        db.query(RunStatus)
-        .filter(
-            RunStatus.heat_id == heat_id,
-            RunStatus.run_number == run_number,
-            RunStatus.phase_id == phase_id,
-            RunStatus.athlete_id == athlete_id,
-        )
-        .first()
+    status = RunStatusSchema.model_validate_json(data)
+    run = RunKey(
+        str(status.heat_id),
+        str(status.phase_id),
+        str(status.athlete_id),
+        status.run_number,
     )
-    return bool(existing_run_status and existing_run_status.locked)
+    with transaction_session_context_manager() as db:
+        set_run_status(
+            db,
+            run,
+            status_id=status.id,
+            locked=status.locked,
+            did_not_start=status.did_not_start,
+        )
+        db.commit()

@@ -61,6 +61,7 @@ npm run precommit            # tsc + lintfix + prettierfix (run before committin
 ### e2e (run from [e2e/](e2e/))
 ```bash
 npm test                     # playwright test (requires the stack running)
+npm run test:api             # only the @api tests: backend + Postgres, no frontend or browser
 npm run test:report          # open the last Playwright report
 ```
 
@@ -81,6 +82,8 @@ docker compose -f docker-compose.graphics.yaml up --build   # serves on http://l
 ```
 
 ## Testing Philosophy
+
+Where each kind of test lives: [CODING_STANDARDS.md](CODING_STANDARDS.md#where-tests-go).
 
 Prefer integration-style tests that assert outcomes that matter to users, over tests that only check internals or that code runs without crashing.
 
