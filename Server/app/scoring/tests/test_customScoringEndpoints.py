@@ -1169,11 +1169,13 @@ def test_a_multiplier_that_is_a_tenth_from_one_to_two_is_accepted(
 
 @pytest.mark.parametrize("value", [0.9, 2.1, 1.55, 0.0, -1.0, 3.0])
 def test_a_multiplier_outside_one_to_two_in_tenths_is_rejected(value: float) -> None:
+    request_id = _v7(1_700_000_000_000)
+
     with pytest.raises(ValueError, match="whole tenth"):
         AddUpdateScoredMovesRequest(
             moves=[],
             bonuses=[],
-            request_id=_v7(1_700_000_000_000),
+            request_id=request_id,
             mystery_multiplier=value,
         )
 

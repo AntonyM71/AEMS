@@ -442,7 +442,11 @@ test.describe("squirt scoring", () => {
 		for (const heldMs of [3300, 2300]) {
 			await hold.hover()
 			await page.mouse.down()
-			await page.waitForTimeout(heldMs)
+			await expect
+				.poll(async () =>
+					parseFloat(await page.getByTestId(`held-${mush}`).innerText())
+				)
+				.toBeGreaterThanOrEqual(heldMs / 1000)
 			await page.mouse.up()
 		}
 

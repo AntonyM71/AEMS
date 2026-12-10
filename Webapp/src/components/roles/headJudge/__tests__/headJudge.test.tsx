@@ -69,6 +69,47 @@ const runStatusResponse = (overrides: Record<string, unknown>) =>
 		)
 	)
 
+const serveCartwheelHeat = ({
+	squirt = false,
+	numberOfJudges = 2
+}: { squirt?: boolean; numberOfJudges?: number } = {}) =>
+	server.use(
+		http.get("/api/availablemoves", () =>
+			HttpResponse.json([
+				{
+					id: "test-move-1",
+					name: "Cartwheel",
+					fl_score: 10,
+					rb_score: 20,
+					direction: "LR",
+					sheet_id: "sheet-1"
+				}
+			])
+		),
+		http.get("/api/scoresheet", () =>
+			HttpResponse.json([
+				{
+					id: "sheet-1",
+					name: squirt ? "Squirt" : "Surface",
+					uses_mystery_multiplier: squirt
+				}
+			])
+		),
+		http.get("/api/getHeatInfo/:heatId/phase", () =>
+			HttpResponse.json([
+				{
+					id: "phase-1",
+					event_id: "event-1",
+					name: "Final",
+					number_of_runs: 2,
+					number_of_runs_for_score: 2,
+					number_of_judges: numberOfJudges,
+					scoresheet: "sheet-1"
+				}
+			])
+		)
+	)
+
 describe("HeadJudge", () => {
 	// The lock-run button is gated on this build-time flag. Scope it to this
 	// file — process.env is shared across a Jest worker with no auto-reset.
@@ -151,33 +192,7 @@ describe("HeadJudge", () => {
 	})
 
 	it("shows the mean of the judges' scores and keeps each judge's moves separate", async () => {
-		server.use(
-			http.get("/api/availablemoves", () =>
-				HttpResponse.json([
-					{
-						id: "test-move-1",
-						name: "Cartwheel",
-						fl_score: 10,
-						rb_score: 20,
-						direction: "LR",
-						sheet_id: "sheet-1"
-					}
-				])
-			),
-			http.get("/api/getHeatInfo/:heatId/phase", () =>
-				HttpResponse.json([
-					{
-						id: "phase-1",
-						event_id: "event-1",
-						name: "Final",
-						number_of_runs: 2,
-						number_of_runs_for_score: 2,
-						number_of_judges: 2,
-						scoresheet: "sheet-1"
-					}
-				])
-			)
-		)
+		serveCartwheelHeat()
 
 		const currentScores = (judge: number, direction: string) => ({
 			heat_id: "heat-1",
@@ -255,42 +270,7 @@ describe("HeadJudge", () => {
 	})
 
 	it("shows each judge's recorded depth beside their multiplied total", async () => {
-		server.use(
-			http.get("/api/availablemoves", () =>
-				HttpResponse.json([
-					{
-						id: "test-move-1",
-						name: "Cartwheel",
-						fl_score: 10,
-						rb_score: 20,
-						direction: "LR",
-						sheet_id: "sheet-1"
-					}
-				])
-			),
-			http.get("/api/scoresheet", () =>
-				HttpResponse.json([
-					{
-						id: "sheet-1",
-						name: "Squirt",
-						uses_mystery_multiplier: true
-					}
-				])
-			),
-			http.get("/api/getHeatInfo/:heatId/phase", () =>
-				HttpResponse.json([
-					{
-						id: "phase-1",
-						event_id: "event-1",
-						name: "Final",
-						number_of_runs: 2,
-						number_of_runs_for_score: 2,
-						number_of_judges: 2,
-						scoresheet: "sheet-1"
-					}
-				])
-			)
-		)
+		serveCartwheelHeat({ squirt: true })
 		const currentScores = (
 			judge: number,
 			direction: string,
@@ -360,41 +340,8 @@ describe("HeadJudge", () => {
 			athlete_id: "athlete-1",
 			direction
 		})
+		serveCartwheelHeat({ squirt: true })
 		server.use(
-			http.get("/api/availablemoves", () =>
-				HttpResponse.json([
-					{
-						id: "test-move-1",
-						name: "Cartwheel",
-						fl_score: 10,
-						rb_score: 20,
-						direction: "LR",
-						sheet_id: "sheet-1"
-					}
-				])
-			),
-			http.get("/api/scoresheet", () =>
-				HttpResponse.json([
-					{
-						id: "sheet-1",
-						name: "Squirt",
-						uses_mystery_multiplier: true
-					}
-				])
-			),
-			http.get("/api/getHeatInfo/:heatId/phase", () =>
-				HttpResponse.json([
-					{
-						id: "phase-1",
-						event_id: "event-1",
-						name: "Final",
-						number_of_runs: 2,
-						number_of_runs_for_score: 2,
-						number_of_judges: 2,
-						scoresheet: "sheet-1"
-					}
-				])
-			),
 			http.get(
 				"/api/getAthleteMovesAndBonuses/:heatId/:athleteId/:runNumber",
 				() =>
@@ -420,42 +367,7 @@ describe("HeadJudge", () => {
 	})
 
 	it("drops a judge's depth when they clear it", async () => {
-		server.use(
-			http.get("/api/availablemoves", () =>
-				HttpResponse.json([
-					{
-						id: "test-move-1",
-						name: "Cartwheel",
-						fl_score: 10,
-						rb_score: 20,
-						direction: "LR",
-						sheet_id: "sheet-1"
-					}
-				])
-			),
-			http.get("/api/scoresheet", () =>
-				HttpResponse.json([
-					{
-						id: "sheet-1",
-						name: "Squirt",
-						uses_mystery_multiplier: true
-					}
-				])
-			),
-			http.get("/api/getHeatInfo/:heatId/phase", () =>
-				HttpResponse.json([
-					{
-						id: "phase-1",
-						event_id: "event-1",
-						name: "Final",
-						number_of_runs: 2,
-						number_of_runs_for_score: 2,
-						number_of_judges: 1,
-						scoresheet: "sheet-1"
-					}
-				])
-			)
-		)
+		serveCartwheelHeat({ squirt: true, numberOfJudges: 1 })
 		const send = (depths: Record<string, number>) =>
 			act(() =>
 				socketHub.emit("current_scores", "current_scores", {
