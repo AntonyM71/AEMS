@@ -19,7 +19,6 @@ import {
 	GridRowsProp,
 	GridTreeNodeWithRender
 } from "@mui/x-data-grid"
-import axios from "axios"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { useSelector } from "react-redux"
@@ -38,56 +37,20 @@ import {
 	usePartialUpdateOneByPrimaryKeyAthleteIdPatchMutation,
 	usePartialUpdateOneByPrimaryKeyAthleteheatIdPatchMutation
 } from "../../redux/services/aemsApi"
+import { downloadPdf } from "../../utils/pdfDownload"
 import { HandlePostResponse } from "../../utils/rtkQueryHelper"
 
-export const downloadHeatSummaryPDF = async (heats: string[]) => {
+const apiUrl = (path: string) =>
+	`${process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"}${path}`
+
+export const downloadHeatSummaryPDF = (heats: string[]) => {
 	const searchParams = new URLSearchParams()
 	heats.forEach((h) => searchParams.append("heat_ids", h))
-	const response = await axios.get(
-		`${
-			process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
-		}heat_pdf?${searchParams.toString()}`,
-		{
-			method: "GET",
-			responseType: "blob"
-		}
-	)
-	const file = new Blob([response.data], {
-		type: "application/pdf"
-	})
-	// Build a URL from the file
-	const fileURL = URL.createObjectURL(file)
-	// Open the URL on new Window
-	const pdfWindow = window.open()
-	if (pdfWindow) {
-		pdfWindow.location.href = fileURL
-	}
-}
-export const downloadHeatResultsPDF = async (heats: string) => {
-	const searchParams = new URLSearchParams()
 
-	searchParams.append("heat_id", heats)
-
-	const response = await axios.get(
-		`${
-			process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
-		}heat_results_pdf?${searchParams.toString()}`,
-		{
-			method: "GET",
-			responseType: "blob"
-		}
-	)
-	const file = new Blob([response.data], {
-		type: "application/pdf"
-	})
-	// Build a URL from the file
-	const fileURL = URL.createObjectURL(file)
-	// Open the URL on new Window
-	const pdfWindow = window.open()
-	if (pdfWindow) {
-		pdfWindow.location.href = fileURL
-	}
+	return downloadPdf(apiUrl(`heat_pdf?${searchParams.toString()}`))
 }
+export const downloadHeatResultsPDF = (heat: string) =>
+	downloadPdf(apiUrl(`heat_results_pdf?${new URLSearchParams({ heat_id: heat })}`))
 export const HeatSummaryTable = ({
 	showAddAthletes = false
 }: {

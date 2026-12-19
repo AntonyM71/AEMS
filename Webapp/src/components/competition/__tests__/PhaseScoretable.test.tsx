@@ -123,7 +123,11 @@ describe("PhaseScoreTable", () => {
 				"/api/phase_pdf/:phaseId",
 				() =>
 					new HttpResponse("mock pdf content", {
-						headers: { "Content-Type": "application/pdf" }
+						headers: {
+							"Content-Type": "application/pdf",
+							"Content-Disposition":
+								'attachment; filename="C - E - P results.pdf"'
+						}
 					})
 			)
 		)
@@ -182,11 +186,15 @@ describe("PhaseScoreTable", () => {
 		expect(props.rows).toHaveLength(0)
 	})
 
-	it("should handle PDF download", async () => {
-		const mockWindow = { location: { href: "" } }
-		window.open = jest.fn().mockReturnValue(mockWindow)
-		const createObjectURL = jest.fn().mockReturnValue("mock-url")
-		URL.createObjectURL = createObjectURL
+	it("saves the PDF under the filename the server provides", async () => {
+		URL.createObjectURL = jest.fn().mockReturnValue("mock-url")
+		URL.revokeObjectURL = jest.fn()
+		const clicked: string[] = []
+		jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+			function (this: HTMLAnchorElement) {
+				clicked.push(this.download)
+			}
+		)
 
 		store.dispatch({
 			type: "competitions/setSelectedPhase",
@@ -195,16 +203,11 @@ describe("PhaseScoreTable", () => {
 
 		renderWithProviders(<PhaseScoreTable />, { store })
 
-		// Wait for download button to appear
-		const downloadButton = await screen.findByTestId("download-pdf-button")
 		const user = userEvent.setup()
-		await user.click(downloadButton)
+		await user.click(await screen.findByTestId("download-pdf-button"))
 
-		// Verify PDF download
 		await waitFor(() => {
-			expect(createObjectURL).toHaveBeenCalled()
+			expect(clicked).toEqual(["C - E - P results.pdf"])
 		})
-		expect(window.open).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
 	})
 })

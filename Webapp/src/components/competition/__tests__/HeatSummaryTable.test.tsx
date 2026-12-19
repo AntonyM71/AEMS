@@ -208,39 +208,38 @@ describe("HeatSummaryTable", () => {
 		).toBeInTheDocument()
 	})
 
-	it("creates URLs for PDF downloads", async () => {
-		// Mock URL.createObjectURL and window.open
-		const mockCreateObjectURL = jest.fn(() => "mock-url")
-		global.URL.createObjectURL = mockCreateObjectURL
-		const mockWindowOpen = jest.fn()
-		window.open = mockWindowOpen
+	it("downloads heat PDFs under the filename the server provides", async () => {
+		global.URL.createObjectURL = jest.fn(() => "mock-url")
+		global.URL.revokeObjectURL = jest.fn()
+		const saved: string[] = []
+		jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+			function (this: HTMLAnchorElement) {
+				saved.push(this.download)
+			}
+		)
+		const pdf = (filename: string) =>
+			new HttpResponse("pdf", {
+				headers: {
+					"Content-Disposition": `attachment; filename="${filename}"`
+				}
+			})
+		server.use(
+			http.get("/api/heat_results_pdf", () => pdf("C - Test Heat results.pdf")),
+			http.get("/api/heat_pdf", () => pdf("C - Test Heat startlist.pdf"))
+		)
 
 		renderWithHeatSelected(<HeatSummaryTable />)
 
-		// Mock window.open to return an object with location
-		const mockWindow = { location: { href: "" } }
-		mockWindowOpen.mockReturnValue(mockWindow)
-
-		// Wait for buttons to appear
-		const resultsButton = await screen.findByText("Heat Results PDF")
-		const summaryButton = await screen.findByText("Heat Summary PDF")
-
 		const user = userEvent.setup()
+		await user.click(await screen.findByText("Heat Results PDF"))
+		await user.click(await screen.findByText("Heat Summary PDF"))
 
-		// Click results button and verify
-		await user.click(resultsButton)
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(mockWindowOpen).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
-
-		// Click summary button and verify
-		await user.click(summaryButton)
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(mockWindowOpen).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
-
-		// Verify both buttons were clicked
-		expect(mockWindowOpen).toHaveBeenCalledTimes(2)
+		await waitFor(() => {
+			expect(saved).toEqual([
+				"C - Test Heat results.pdf",
+				"C - Test Heat startlist.pdf"
+			])
+		})
 	})
 })
 

@@ -9,7 +9,6 @@ import {
 	GridRowsProp,
 	GridValidRowModel
 } from "@mui/x-data-grid"
-import axios from "axios"
 import { useSelector } from "react-redux"
 import { getSelectedPhase } from "../../redux/atoms/competitions"
 import {
@@ -18,6 +17,7 @@ import {
 	useGetOneByPrimaryKeyPhaseIdGetQuery,
 	useGetPhaseScoresGetPhaseScoresPhaseIdGetQuery
 } from "../../redux/services/aemsApi"
+import { downloadPdf } from "../../utils/pdfDownload"
 import { DetailScores, DetailScoreView } from "./HeatScoreTable"
 import { SelectorDisplay } from "./MainSelector"
 
@@ -37,27 +37,10 @@ export const PhaseScoreTable = () => {
 			{ refetchOnMountOrArgChange: true, skip: !selectedPhase }
 		)
 
-	const downloadFile = async () => {
-		const response = await axios.get(
-			`${
-				process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
-			}phase_pdf/${selectedPhase}`,
-			{
-				method: "GET",
-				responseType: "blob"
-			}
+	const downloadFile = () =>
+		downloadPdf(
+			`${process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"}phase_pdf/${selectedPhase}`
 		)
-		const file = new Blob([response.data], {
-			type: "application/pdf"
-		})
-		// Build a URL from the file
-		const fileURL = URL.createObjectURL(file)
-		// Open the URL on new Window
-		const pdfWindow = window.open()
-		if (pdfWindow) {
-			pdfWindow.location.href = fileURL
-		}
-	}
 
 	return (
 		<Grid

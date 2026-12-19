@@ -18,11 +18,15 @@ const renderMakeHeatPDFs = () =>
 
 describe("MakeHeatPDFs", () => {
 	let requestedHeatIds: string[]
+	let saveClick: jest.SpyInstance
 
 	beforeEach(() => {
 		requestedHeatIds = []
 		global.URL.createObjectURL = jest.fn(() => "mock-url")
-		window.open = jest.fn(() => ({ location: { href: "" } } as Window))
+		global.URL.revokeObjectURL = jest.fn()
+		saveClick = jest
+			.spyOn(HTMLAnchorElement.prototype, "click")
+			.mockImplementation()
 		server.use(
 			http.get("/api/heat", () =>
 				HttpResponse.json([
@@ -78,6 +82,7 @@ describe("MakeHeatPDFs", () => {
 		await user.click(button)
 
 		await waitFor(() => expect(requestedHeatIds).toEqual(["heat-1"]))
+		await waitFor(() => expect(saveClick).toHaveBeenCalled())
 	})
 
 	it("downloads a PDF for every selected heat", async () => {
@@ -97,5 +102,6 @@ describe("MakeHeatPDFs", () => {
 		await waitFor(() =>
 			expect(requestedHeatIds).toEqual(["heat-1", "heat-2"])
 		)
+		await waitFor(() => expect(saveClick).toHaveBeenCalled())
 	})
 })
