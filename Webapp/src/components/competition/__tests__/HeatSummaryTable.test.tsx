@@ -217,9 +217,8 @@ describe("HeatSummaryTable", () => {
 		await user.click(await screen.findByText("Heat Results PDF"))
 		await user.click(await screen.findByText("Heat Summary PDF"))
 
-		const urls = (window.open as jest.Mock<void, [string]>).mock.calls.map(
-			([url]) => url
-		)
+		const openMock = window.open as unknown as jest.Mock<void, [string]>
+		const urls = openMock.mock.calls.map(([url]) => url)
 		expect(urls).toHaveLength(2)
 		expect(urls[0]).toMatch(/\/api\/heat_results_pdf\?heat_id=/)
 		expect(urls[1]).toMatch(/\/api\/heat_pdf\?heat_ids=/)
