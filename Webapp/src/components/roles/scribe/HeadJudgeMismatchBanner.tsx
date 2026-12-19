@@ -119,9 +119,7 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 					disabled={!canJump}
 					onClick={jump}
 				>
-					{isDifferentHeat
-						? "Switch heat"
-						: "Go to chief judge's run"}
+					{isDifferentHeat ? "Switch heat" : "Go to chief judge's run"}
 				</Button>
 			}
 		>

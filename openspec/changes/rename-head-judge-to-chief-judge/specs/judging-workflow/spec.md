@@ -1,6 +1,6 @@
 ## MODIFIED Requirements
 
-### Requirement: The judging page offers one entry point per judge slot plus chief judge and commentator roles
+### Requirement: The judging page offers one entry point per judge slot plus head judge and commentator roles
 The judging page SHALL show one "Scribe N" entry point per judge configured on the selected heat's phase(s) (using the highest `number_of_judges` across those phases, minimum 1), plus one "Chief Judge" entry point and one "Commentator" entry point.
 
 #### Scenario: Phase configured for multiple judges
@@ -44,7 +44,7 @@ On the scribe screen and the chief judge screen, each scored move SHALL show the
 - **WHEN** the scoresheet's moves have loaded and a scored move refers to a move that is not among them
 - **THEN** that scored move shows "Unknown"
 
-#### Scenario: Chief judge view of a judge's scored moves
+#### Scenario: Head judge view of a judge's scored moves
 - **WHEN** the chief judge views a judge's scored moves for the selected athlete and run
 - **THEN** each scored move shows its move name and bonuses from the athlete's scoresheet
 
@@ -74,7 +74,7 @@ A scored move SHALL only be removed on a double click of its remove control; a s
 - **WHEN** chip actions are disabled for a scored move (e.g. on the chief judge's read-only display, or while the run is locked)
 - **THEN** no remove control is shown for that move
 
-### Requirement: The chief judge screen shows each judge's live moves, bonuses, and mean score
+### Requirement: The head judge screen shows each judge's live moves, bonuses, and mean score
 The chief judge screen SHALL display every configured judge's currently scored moves and bonuses for the selected athlete and run, updating live as each judge scores, and SHALL show the athlete's score as the mean of the judges' individual totals — or "DNS" when the run is marked did-not-start.
 
 #### Scenario: One judge scores
@@ -93,14 +93,14 @@ The chief judge screen SHALL display every configured judge's currently scored m
 - **WHEN** the current athlete's run is marked did-not-start
 - **THEN** the chief judge screen shows "DNS" instead of a numeric score
 
-### Requirement: The chief judge can lock a run, and the control reflects only server-confirmed state
+### Requirement: The head judge can lock a run, and the control reflects only server-confirmed state
 The chief judge screen SHALL offer a control to lock or unlock the current athlete's run, and that control's displayed state SHALL change only once the server confirms the new run status, not immediately on click.
 
-#### Scenario: Chief judge locks a run
+#### Scenario: Head judge locks a run
 - **WHEN** the chief judge clicks "Lock Run"
 - **THEN** a lock request for that heat/athlete/run is sent, the button still reads "Lock Run" until the server confirms, and it changes to "Unlock Run" once the server broadcasts the confirmed locked status
 
-### Requirement: The chief judge can mark a run did-not-start, but not while it is locked
+### Requirement: The head judge can mark a run did-not-start, but not while it is locked
 The chief judge screen SHALL offer a control to toggle did-not-start for the current athlete's run, and SHALL refuse to change did-not-start while the run is locked, showing an error instead.
 
 #### Scenario: Setting DNS while locked
@@ -114,29 +114,29 @@ The chief judge screen SHALL offer a control to toggle did-not-start for the cur
 ### Requirement: Run status changes broadcast to every subscriber in real time
 Emitting a run status change (lock state or did-not-start) over the `/run_status` Socket.IO namespace SHALL persist it and broadcast the confirmed value to every subscriber on that namespace, including scribe screens for the same run.
 
-#### Scenario: Chief judge locks a run while a scribe has it open
+#### Scenario: Head judge locks a run while a scribe has it open
 - **WHEN** the chief judge locks a run
 - **THEN** the scribe screen for that same athlete/run receives the update and shows the run as locked
 
-### Requirement: Score submissions broadcast to the chief judge in real time
+### Requirement: Score submissions broadcast to the head judge in real time
 Submitting a judge's scored moves and bonuses SHALL cause the server to broadcast that judge's updated moves and bonuses, for that heat/athlete/run, over the `/current_scores` Socket.IO namespace.
 
 #### Scenario: A scribe submits a score
 - **WHEN** a scribe's scored moves and bonuses are persisted
 - **THEN** the server broadcasts that judge's updated moves and bonuses on `/current_scores`, scoped to that heat, athlete, and run
 
-### Requirement: The chief judge screen publishes its current position in real time
+### Requirement: The head judge screen publishes its current position in real time
 The chief judge screen SHALL publish its current position over the `/head_judge_selection` Socket.IO namespace whenever any part of that position changes. The position is the selected competition, heat, athlete, and run number; the screen does not publish its event or phase selection. The screen SHALL also publish its position again whenever any client on that namespace requests it. The server SHALL relay each published position to every client connected to that namespace.
 
-#### Scenario: Chief judge moves to the next paddler
+#### Scenario: Head judge moves to the next paddler
 - **WHEN** the chief judge steps to the next paddler in the heat
 - **THEN** a position naming that paddler's athlete, together with the chief judge's current competition, heat, and run, is published on `/head_judge_selection`
 
-#### Scenario: Chief judge changes run
+#### Scenario: Head judge changes run
 - **WHEN** the chief judge changes the selected run
 - **THEN** a position carrying the new run number is published on `/head_judge_selection`
 
-#### Scenario: Chief judge changes phase only
+#### Scenario: Head judge changes phase only
 - **WHEN** the chief judge changes their selected phase without changing heat, paddler, or run
 - **THEN** no new position is published
 
