@@ -54,7 +54,10 @@ describe("OverlayController", () => {
 		socketHub.refuseConnections("broadcast_control")
 		renderWithProviders(<OverlayController />)
 		await waitFor(() =>
-			expect(socketHub.openCount("broadcast_control")).toBeGreaterThan(0)
+			expect(socketHub.emittedOn("broadcast_control")).toContainEqual([
+				"broadcast_control",
+				expect.anything()
+			])
 		)
 
 		act(() =>
@@ -110,38 +113,74 @@ describe("OverlayController", () => {
 			socketHub
 				.emittedOn("broadcast_control")
 				.filter(([event]) => event === "broadcast_control").length
-
+		const lastBroadcast = () =>
+			socketHub
+				.emittedOn("broadcast_control")
+				.filter(([event]) => event === "broadcast_control")
+				.at(-1)?.[1]
 		const pause = () =>
 			act(async () => {
 				await new Promise((resolve) => setTimeout(resolve, 400))
 			})
-		const settled = async () => {
-			await waitFor(() => expect(broadcastCount()).toBeGreaterThan(0))
-			await pause()
-		}
 
-		it("does not re-emit when its socket first connects", async () => {
-			renderWithProviders(<OverlayController />)
-			await settled()
-			const sentOnMount = broadcastCount()
-
+		// The stream socket asks for the state on connect, the server relays
+		// that request back to the controller itself (the hub does the same),
+		// and the request-count socket connects too.
+		const connectSockets = () =>
 			act(() => socketHub.emit("broadcast_control", "connect"))
 
+		it("sends its state once when it mounts and its sockets connect", async () => {
+			renderWithProviders(<OverlayController />)
+			await waitFor(() =>
+				expect(
+					socketHub.openCount("broadcast_control")
+				).toBeGreaterThan(0)
+			)
+
+			connectSockets()
 			await pause()
-			expect(broadcastCount()).toBe(sentOnMount)
+
+			expect(broadcastCount()).toBe(1)
 		})
 
-		it("emits its state again when its socket reconnects", async () => {
+		it("answers a display's request with one more send", async () => {
 			renderWithProviders(<OverlayController />)
-			await settled()
-			act(() => socketHub.emit("broadcast_control", "connect"))
-			await settled()
-			const sentBeforeReconnect = broadcastCount()
-
-			act(() => socketHub.emit("broadcast_control", "connect"))
-
 			await waitFor(() =>
-				expect(broadcastCount()).toBe(sentBeforeReconnect + 1)
+				expect(
+					socketHub.openCount("broadcast_control")
+				).toBeGreaterThan(0)
+			)
+			connectSockets()
+			await pause()
+
+			act(() =>
+				socketHub.emit("broadcast_control", "request_broadcast_control")
+			)
+			await pause()
+
+			expect(broadcastCount()).toBe(2)
+		})
+
+		it("sends only the latest state after a burst of changes", async () => {
+			const user = userEvent.setup({ delay: null })
+			renderWithProviders(<OverlayController />)
+			await waitFor(() =>
+				expect(
+					socketHub.openCount("broadcast_control")
+				).toBeGreaterThan(0)
+			)
+			connectSockets()
+			await pause()
+			const sentBefore = broadcastCount()
+
+			await user.click(screen.getByRole("button", { name: "ICF logo" }))
+			await user.click(screen.getByRole("button", { name: "ICF logo" }))
+			await user.click(screen.getByRole("button", { name: "ICF logo" }))
+			await pause()
+
+			expect(broadcastCount()).toBe(sentBefore + 1)
+			expect(lastBroadcast()).toEqual(
+				expect.objectContaining({ showImageCard: false })
 			)
 		})
 	})

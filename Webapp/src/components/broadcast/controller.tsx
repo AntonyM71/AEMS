@@ -52,6 +52,8 @@ const describeFollowedPosition = (position?: HeadJudgePosition | null) => {
 	}.`
 }
 
+const EMIT_DEBOUNCE_MS = 100
+
 const AthletePickers = ({
 	athlete,
 	heatHasNoAthletes
@@ -170,8 +172,16 @@ const OverlayController: React.FC = () => {
 		}
 	}
 
+	// Wait out the burst of triggers around a mount or reconnect (state
+	// settling, the socket's connect, our own request echoed back) so it sends
+	// the latest state once.
 	useEffect(() => {
-		void emitBroadcastControl(overlayControlState)
+		const timer = setTimeout(
+			() => void emitBroadcastControl(overlayControlState),
+			EMIT_DEBOUNCE_MS
+		)
+
+		return () => clearTimeout(timer)
 	}, [overlayControlState, stateRequestCount, emitBroadcastControl])
 
 	const followed = followHeadJudge

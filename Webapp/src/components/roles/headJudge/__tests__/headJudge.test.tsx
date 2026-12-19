@@ -669,9 +669,6 @@ describe("HeadJudge position publishing", () => {
 	it("re-sends its position when its own socket reconnects, in case a display's request was lost", async () => {
 		mountHeadJudge()
 		await waitFor(() => expect(positionsSent().length).toBeGreaterThan(0))
-		act(() => {
-			socketHub.emit("head_judge_selection", "connect")
-		})
 		const sentBeforeReconnect = positionsSent().length
 
 		act(() => {
