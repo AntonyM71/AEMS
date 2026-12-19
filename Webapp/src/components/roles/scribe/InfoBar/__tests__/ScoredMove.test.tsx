@@ -189,4 +189,60 @@ describe("ScoredMove", () => {
 		expect(await screen.findByText("Unknown")).toBeInTheDocument()
 		expect(screen.queryByText("Test Move")).not.toBeInTheDocument()
 	})
+
+	describe("Huge selects Air", () => {
+		const bonuses = (airScore: number): AvailableBonusType[] => [
+			{
+				id: "air-id",
+				sheet_id: "s",
+				move_id: "test-move-1",
+				name: "Air",
+				score: airScore
+			},
+			{
+				id: "huge-id",
+				sheet_id: "s",
+				move_id: "test-move-1",
+				name: "Huge",
+				score: 50
+			}
+		]
+		const renderMove = (airScore: number) =>
+			renderWithProviders(
+				<ScoredMove
+					scoredMove={mockScoredMove}
+					scoredMovesList={mockScoredMovesList}
+					scoredBonuses={[]}
+					availableMoves={mockAvailableMoves}
+					availableBonuses={bonuses(airScore)}
+				/>
+			)
+		const tapHuge = async () =>
+			fireEvent.click(
+				await screen.findByTestId("scored-remove-scored-move-1-huge-id")
+			)
+
+		it("scores Air along with Huge", async () => {
+			const { store } = renderMove(30)
+			await tapHuge()
+			await waitFor(() =>
+				expect(
+					store
+						.getState()
+						.score.scoredBonuses.map((b) => b.bonusId)
+						.sort()
+				).toEqual(["air-id", "huge-id"])
+			)
+		})
+
+		it("does not score Air for a move whose Air is worth 0 (Space Godzilla)", async () => {
+			const { store } = renderMove(0)
+			await tapHuge()
+			await waitFor(() =>
+				expect(
+					store.getState().score.scoredBonuses.map((b) => b.bonusId)
+				).toEqual(["huge-id"])
+			)
+		})
+	})
 })

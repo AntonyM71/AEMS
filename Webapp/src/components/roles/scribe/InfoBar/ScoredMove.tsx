@@ -4,6 +4,7 @@ import Paper from "@mui/material/Paper"
 import Typography from "@mui/material/Typography"
 import React from "react"
 import { useDispatch } from "react-redux"
+import { v4 as uuidv4 } from "uuid"
 import { DoubleClickDeleteButton } from "../../../DoubleClickDeleteButton"
 import {
 	updateScoredBonuses,
@@ -149,7 +150,37 @@ const ScoredMove = React.memo(
 			(b) => b.moveId === scoredMove.id
 		)
 
+		const bonusNamed = (name: string) =>
+			availableBonuses.find(
+				(b) =>
+					b.move_id === scoredMove.moveId &&
+					b.name.toLowerCase() === name
+			)
+		// A huge move is an air move, except where the scoresheet gives Air no points (Space Godzilla).
+		const withAirForNewHuge = (
+			newMoveBonuses: scoredBonusType[]
+		): scoredBonusType[] => {
+			const huge = bonusNamed("huge")
+			const air = bonusNamed("air")
+			const hugeAdded =
+				huge &&
+				newMoveBonuses.some((b) => b.bonusId === huge.id) &&
+				!scoredMoveBonuses.some((b) => b.bonusId === huge.id)
+			const airMissing =
+				air &&
+				air.score > 0 &&
+				!newMoveBonuses.some((b) => b.bonusId === air.id)
+
+			return hugeAdded && airMissing
+				? [
+						...newMoveBonuses,
+						{ id: uuidv4(), moveId: scoredMove.id, bonusId: air.id }
+				  ]
+				: newMoveBonuses
+		}
+
 		const updateScoredMoveBonuses = (newMoveBonuses: scoredBonusType[]) => {
+			newMoveBonuses = withAirForNewHuge(newMoveBonuses)
 			const otherMoveBonuses = scoredBonuses.filter(
 				(b) => b.moveId !== scoredMove.id
 			)
