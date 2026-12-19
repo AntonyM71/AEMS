@@ -180,12 +180,14 @@ const ScoredMove = React.memo(
 		}
 
 		const updateScoredMoveBonuses = (newMoveBonuses: scoredBonusType[]) => {
-			newMoveBonuses = withAirForNewHuge(newMoveBonuses)
 			const otherMoveBonuses = scoredBonuses.filter(
 				(b) => b.moveId !== scoredMove.id
 			)
 
-			const newBonusList = [...otherMoveBonuses, ...newMoveBonuses]
+			const newBonusList = [
+				...otherMoveBonuses,
+				...withAirForNewHuge(newMoveBonuses)
+			]
 			dispatch(updateScoredBonuses(newBonusList))
 		}
 		const removeScoredMove: removeScoredMoveType = (id: string) => {
