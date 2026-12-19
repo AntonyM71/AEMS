@@ -370,7 +370,7 @@ describe("HeadJudge", () => {
 		// responses under load only delay that; a render loop never gets
 		// there and exhausts the windows.
 		let settled = false
-		for (let window = 0; window < 20 && !settled; window += 1) {
+		for (let attempt = 0; attempt < 20 && !settled; attempt += 1) {
 			const before = commits
 			await new Promise((resolve) => setTimeout(resolve, 100))
 			settled = commits === before
