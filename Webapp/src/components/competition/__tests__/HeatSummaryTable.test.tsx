@@ -208,25 +208,8 @@ describe("HeatSummaryTable", () => {
 		).toBeInTheDocument()
 	})
 
-	it("downloads heat PDFs under the filename the server provides", async () => {
-		global.URL.createObjectURL = jest.fn(() => "mock-url")
-		global.URL.revokeObjectURL = jest.fn()
-		const saved: string[] = []
-		jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-			function (this: HTMLAnchorElement) {
-				saved.push(this.download)
-			}
-		)
-		const pdf = (filename: string) =>
-			new HttpResponse("pdf", {
-				headers: {
-					"Content-Disposition": `attachment; filename="${filename}"`
-				}
-			})
-		server.use(
-			http.get("/api/heat_results_pdf", () => pdf("C - Test Heat results.pdf")),
-			http.get("/api/heat_pdf", () => pdf("C - Test Heat startlist.pdf"))
-		)
+	it("opens heat PDFs in new tabs", async () => {
+		window.open = jest.fn()
 
 		renderWithHeatSelected(<HeatSummaryTable />)
 
@@ -234,12 +217,12 @@ describe("HeatSummaryTable", () => {
 		await user.click(await screen.findByText("Heat Results PDF"))
 		await user.click(await screen.findByText("Heat Summary PDF"))
 
-		await waitFor(() => {
-			expect(saved).toEqual([
-				"C - Test Heat results.pdf",
-				"C - Test Heat startlist.pdf"
-			])
-		})
+		const urls = (window.open as jest.Mock<void, [string]>).mock.calls.map(
+			([url]) => url
+		)
+		expect(urls).toHaveLength(2)
+		expect(urls[0]).toMatch(/\/api\/heat_results_pdf\?heat_id=/)
+		expect(urls[1]).toMatch(/\/api\/heat_pdf\?heat_ids=/)
 	})
 })
 

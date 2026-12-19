@@ -17,7 +17,6 @@ import {
 	useGetOneByPrimaryKeyPhaseIdGetQuery,
 	useGetPhaseScoresGetPhaseScoresPhaseIdGetQuery
 } from "../../redux/services/aemsApi"
-import { downloadPdf } from "../../utils/pdfDownload"
 import { DetailScores, DetailScoreView } from "./HeatScoreTable"
 import { SelectorDisplay } from "./MainSelector"
 
@@ -38,8 +37,11 @@ export const PhaseScoreTable = () => {
 		)
 
 	const downloadFile = () =>
-		downloadPdf(
-			`${process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"}phase_pdf/${selectedPhase}`
+		window.open(
+			`${
+				process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
+			}phase_pdf/${selectedPhase}`,
+			"_blank"
 		)
 
 	return (
@@ -78,7 +80,7 @@ export const PhaseScoreTable = () => {
 									variant="contained"
 									color="info"
 									data-testid="download-pdf-button"
-									// eslint-disable-next-line @typescript-eslint/no-misused-promises
+
 									onClick={downloadFile}
 								>
 									Create PDF

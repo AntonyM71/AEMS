@@ -172,7 +172,7 @@ def create_pdf_response(pdf: FPDF, filename: str) -> Response:
     ascii_fallback = safe_filename.encode("ascii", "replace").decode().replace("?", "_")
     headers = {
         "Content-Disposition": (
-            f'attachment; filename="{ascii_fallback}"; '
+            f'inline; filename="{ascii_fallback}"; '
             f"filename*=UTF-8''{quote(safe_filename)}"
         )
     }

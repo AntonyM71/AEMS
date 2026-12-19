@@ -96,7 +96,7 @@ def test_phase_pdf_success(
             f"phase_pdf should return application/pdf, got {response.media_type}"
         )
         assert response.headers["Content-Disposition"] == (
-            'attachment; filename="Test Competition - Test Event - Test Phase '
+            'inline; filename="Test Competition - Test Event - Test Phase '
             "results.pdf\"; filename*=UTF-8''Test%20Competition%20-%20Test%20Event"
             "%20-%20Test%20Phase%20results.pdf"
         )
@@ -165,7 +165,7 @@ def test_heat_pdf_success(
         f"heat_pdf should return application/pdf, got {response.media_type}"
     )
     assert response.headers["Content-Disposition"] == (
-        'attachment; filename="Test Competition - Test Heat startlist.pdf"; '
+        'inline; filename="Test Competition - Test Heat startlist.pdf"; '
         "filename*=UTF-8''Test%20Competition%20-%20Test%20Heat%20startlist.pdf"
     )
 
@@ -217,7 +217,7 @@ def test_heat_pdf_multiple_heats(
         f"heat_pdf should return application/pdf, got {response.media_type}"
     )
     assert response.headers["Content-Disposition"] == (
-        'attachment; filename="Test Competition - 3 heats startlist.pdf"; '
+        'inline; filename="Test Competition - 3 heats startlist.pdf"; '
         "filename*=UTF-8''Test%20Competition%20-%203%20heats%20startlist.pdf"
     )
 
@@ -270,7 +270,7 @@ def test_heat_results_pdf_success(
             f"heat_results_pdf should return application/pdf, got {response.media_type}"
         )
         assert response.headers["Content-Disposition"].startswith(
-            'attachment; filename="Test Competition - Test Heat results.pdf"'
+            'inline; filename="Test Competition - Test Heat results.pdf"'
         )
 
 
@@ -651,5 +651,5 @@ def test_pdf_response_filename_is_header_safe_for_non_ascii() -> None:
     response = create_pdf_response(MagicMock(output=lambda: b"%PDF"), "Café/Open.pdf")
 
     assert response.headers["Content-Disposition"] == (
-        "attachment; filename=\"Caf__Open.pdf\"; filename*=UTF-8''Caf%C3%A9_Open.pdf"
+        "inline; filename=\"Caf__Open.pdf\"; filename*=UTF-8''Caf%C3%A9_Open.pdf"
     )

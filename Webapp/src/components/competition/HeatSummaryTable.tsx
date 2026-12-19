@@ -37,20 +37,21 @@ import {
 	usePartialUpdateOneByPrimaryKeyAthleteIdPatchMutation,
 	usePartialUpdateOneByPrimaryKeyAthleteheatIdPatchMutation
 } from "../../redux/services/aemsApi"
-import { downloadPdf } from "../../utils/pdfDownload"
 import { HandlePostResponse } from "../../utils/rtkQueryHelper"
 
-const apiUrl = (path: string) =>
-	`${process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"}${path}`
+const openPdf = (path: string) =>
+	window.open(
+		`${process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"}${path}`,
+		"_blank"
+	)
 
 export const downloadHeatSummaryPDF = (heats: string[]) => {
 	const searchParams = new URLSearchParams()
 	heats.forEach((h) => searchParams.append("heat_ids", h))
-
-	return downloadPdf(apiUrl(`heat_pdf?${searchParams.toString()}`))
+	openPdf(`heat_pdf?${searchParams.toString()}`)
 }
 export const downloadHeatResultsPDF = (heat: string) =>
-	downloadPdf(apiUrl(`heat_results_pdf?${new URLSearchParams({ heat_id: heat })}`))
+	openPdf(`heat_results_pdf?${new URLSearchParams({ heat_id: heat })}`)
 export const HeatSummaryTable = ({
 	showAddAthletes = false
 }: {
@@ -85,7 +86,7 @@ export const HeatSummaryTable = ({
 									<Button
 										variant="contained"
 										color="info"
-										// eslint-disable-next-line @typescript-eslint/no-misused-promises
+
 										onClick={() =>
 											downloadHeatResultsPDF(selectedHeat)
 										}
@@ -96,7 +97,7 @@ export const HeatSummaryTable = ({
 									<Button
 										variant="contained"
 										color="info"
-										// eslint-disable-next-line @typescript-eslint/no-misused-promises
+
 										onClick={() =>
 											downloadHeatSummaryPDF([
 												selectedHeat

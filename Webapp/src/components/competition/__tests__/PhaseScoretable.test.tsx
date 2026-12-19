@@ -123,11 +123,7 @@ describe("PhaseScoreTable", () => {
 				"/api/phase_pdf/:phaseId",
 				() =>
 					new HttpResponse("mock pdf content", {
-						headers: {
-							"Content-Type": "application/pdf",
-							"Content-Disposition":
-								'attachment; filename="C - E - P results.pdf"'
-						}
+						headers: { "Content-Type": "application/pdf" }
 					})
 			)
 		)
@@ -186,15 +182,8 @@ describe("PhaseScoreTable", () => {
 		expect(props.rows).toHaveLength(0)
 	})
 
-	it("saves the PDF under the filename the server provides", async () => {
-		URL.createObjectURL = jest.fn().mockReturnValue("mock-url")
-		URL.revokeObjectURL = jest.fn()
-		const clicked: string[] = []
-		jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-			function (this: HTMLAnchorElement) {
-				clicked.push(this.download)
-			}
-		)
+	it("opens the phase PDF in a new tab", async () => {
+		window.open = jest.fn()
 
 		store.dispatch({
 			type: "competitions/setSelectedPhase",
@@ -206,8 +195,9 @@ describe("PhaseScoreTable", () => {
 		const user = userEvent.setup()
 		await user.click(await screen.findByTestId("download-pdf-button"))
 
-		await waitFor(() => {
-			expect(clicked).toEqual(["C - E - P results.pdf"])
-		})
+		expect(window.open).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/phase_pdf\/1$/),
+			"_blank"
+		)
 	})
 })
