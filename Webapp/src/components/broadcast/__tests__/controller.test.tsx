@@ -111,11 +111,13 @@ describe("OverlayController", () => {
 				.emittedOn("broadcast_control")
 				.filter(([event]) => event === "broadcast_control").length
 
-		const settled = async () => {
-			await waitFor(() => expect(broadcastCount()).toBeGreaterThan(0))
-			await act(async () => {
+		const pause = () =>
+			act(async () => {
 				await new Promise((resolve) => setTimeout(resolve, 400))
 			})
+		const settled = async () => {
+			await waitFor(() => expect(broadcastCount()).toBeGreaterThan(0))
+			await pause()
 		}
 
 		it("does not re-emit when its socket first connects", async () => {
@@ -125,9 +127,7 @@ describe("OverlayController", () => {
 
 			act(() => socketHub.emit("broadcast_control", "connect"))
 
-			await act(async () => {
-				await new Promise((resolve) => setTimeout(resolve, 400))
-			})
+			await pause()
 			expect(broadcastCount()).toBe(sentOnMount)
 		})
 
