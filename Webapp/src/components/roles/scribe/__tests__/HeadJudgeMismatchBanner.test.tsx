@@ -62,10 +62,10 @@ const athleteInHeat = (
 	event_name: "Test Event"
 })
 
-describe("Scribe head judge mismatch banner", () => {
+describe("Scribe chief judge mismatch banner", () => {
 	beforeEach(() => socketHub.reset())
 
-	it("stays hidden while the scribe is on the head judge's run", async () => {
+	it("stays hidden while the scribe is on the chief judge's run", async () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
@@ -76,18 +76,18 @@ describe("Scribe head judge mismatch banner", () => {
 		).not.toBeInTheDocument()
 	})
 
-	it("warns when the head judge is on a different run, and the button moves the scribe there", async () => {
+	it("warns when the chief judge is on a different run, and the button moves the scribe there", async () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
 		headJudgeMoves({ heatId: "heat-1", runNumber: 1 })
 
 		const banner = await screen.findByTestId("head-judge-mismatch-banner")
-		expect(banner).toHaveTextContent("Head judge is on John Smith, run 2")
+		expect(banner).toHaveTextContent("Chief judge is on John Smith, run 2")
 		expect(banner).toHaveTextContent("You are scoring John Smith, run 1")
 
 		await userEvent.click(
-			screen.getByRole("button", { name: "Go to head judge's run" })
+			screen.getByRole("button", { name: "Go to chief judge's run" })
 		)
 
 		await waitFor(() =>
@@ -97,21 +97,21 @@ describe("Scribe head judge mismatch banner", () => {
 		)
 	})
 
-	it("warns when the head judge is in a different heat", async () => {
+	it("warns when the chief judge is in a different heat", async () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
 		headJudgeMoves({ heatId: "heat-2", runNumber: 0 })
 
 		expect(
-			await screen.findByText("Head judge is scoring a different heat")
+			await screen.findByText("Chief judge is scoring a different heat")
 		).toBeInTheDocument()
 		expect(
 			screen.getByRole("button", { name: "Switch heat" })
 		).toBeInTheDocument()
 	})
 
-	it("warns when the head judge is on another athlete, and the button moves the scribe to them", async () => {
+	it("warns when the chief judge is on another athlete, and the button moves the scribe to them", async () => {
 		server.use(
 			http.get("/api/getHeatInfo/:heatId", () =>
 				HttpResponse.json([
@@ -130,11 +130,11 @@ describe("Scribe head judge mismatch banner", () => {
 		headJudgeMoves({ heatId: "heat-1", runNumber: 0 })
 
 		const banner = await screen.findByTestId("head-judge-mismatch-banner")
-		expect(banner).toHaveTextContent("Head judge is on John Smith, run 1")
+		expect(banner).toHaveTextContent("Chief judge is on John Smith, run 1")
 		expect(banner).toHaveTextContent("You are scoring Alex Smith, run 1")
 
 		await userEvent.click(
-			screen.getByRole("button", { name: "Go to head judge's run" })
+			screen.getByRole("button", { name: "Go to chief judge's run" })
 		)
 
 		await waitFor(() =>
@@ -147,7 +147,7 @@ describe("Scribe head judge mismatch banner", () => {
 		).not.toBeInTheDocument()
 	})
 
-	it("Switch heat selects the head judge's competition and heat", async () => {
+	it("Switch heat selects the chief judge's competition and heat", async () => {
 		const { store } = await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
@@ -160,7 +160,7 @@ describe("Scribe head judge mismatch banner", () => {
 		expect(store.getState().competitions.selectedCompetition).toBe("comp-1")
 	})
 
-	it("Switch heat lands the scribe on the head judge's athlete in the new heat", async () => {
+	it("Switch heat lands the scribe on the chief judge's athlete in the new heat", async () => {
 		server.use(
 			http.get("/api/getHeatInfo/:heatId", ({ params }) =>
 				HttpResponse.json(
@@ -205,7 +205,7 @@ describe("Scribe head judge mismatch banner", () => {
 		).not.toBeInTheDocument()
 	})
 
-	it("disables the jump when the head judge's athlete isn't in their heat's roster", async () => {
+	it("disables the jump when the chief judge's athlete isn't in their heat's roster", async () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
@@ -216,11 +216,11 @@ describe("Scribe head judge mismatch banner", () => {
 
 		await screen.findByTestId("head-judge-mismatch-banner")
 		expect(
-			screen.getByRole("button", { name: "Go to head judge's run" })
+			screen.getByRole("button", { name: "Go to chief judge's run" })
 		).toBeDisabled()
 	})
 
-	it("shows the head judge's position without crashing when the scribe's paddler index is out of range", async () => {
+	it("shows the chief judge's position when the scribe's paddler index is out of range", async () => {
 		renderWithProviders(<HeadJudgeMismatchBanner />, {
 			preloadedState: {
 				competitions: {
@@ -239,7 +239,7 @@ describe("Scribe head judge mismatch banner", () => {
 		headJudgeMoves({ heatId: "heat-1", runNumber: 0 })
 
 		const banner = await screen.findByTestId("head-judge-mismatch-banner")
-		expect(banner).toHaveTextContent("Head judge is on John Smith, run 1")
+		expect(banner).toHaveTextContent("Chief judge is on John Smith, run 1")
 		expect(banner).not.toHaveTextContent("You are scoring")
 	})
 })

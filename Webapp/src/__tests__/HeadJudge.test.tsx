@@ -20,7 +20,7 @@ jest.mock("../components/roles/headJudge/WebSocketConnections", () => {
 })
 
 describe("HeadJudge Page", () => {
-	it("renders head judge component", async () => {
+	it("renders chief judge component", async () => {
 		renderWithProviders(<HeadJudge />)
 
 		expect(

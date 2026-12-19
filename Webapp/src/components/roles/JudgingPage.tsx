@@ -130,7 +130,7 @@ const HeadJudgeButton = ({ disabled = false }: { disabled?: boolean }) => (
 			disabled={disabled}
 			data-testid="head-judge-button"
 		>
-			Head Judge
+			Chief Judge
 		</Button>
 	</Link>
 )

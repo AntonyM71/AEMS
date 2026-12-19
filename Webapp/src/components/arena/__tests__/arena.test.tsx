@@ -147,7 +147,7 @@ describe("Arena", () => {
 		)
 	})
 
-	it("shows DNS on the live score when the head judge marks the run did-not-start", async () => {
+	it("shows DNS on the live score when the chief judge marks the run did-not-start", async () => {
 		renderWithProviders(<Arena />)
 		await waitFor(() =>
 			expect(socketHub.openCount("broadcast_control")).toBeGreaterThan(0)
@@ -186,7 +186,7 @@ describe("Arena", () => {
 		)
 	})
 
-	describe("following the head judge", () => {
+	describe("following the chief judge", () => {
 		const headJudgeAthlete = {
 			id: "athlete-2",
 			first_name: "Sam",
@@ -232,7 +232,7 @@ describe("Arena", () => {
 			)
 		}
 
-		it("shows the head judge's paddler without the controller emitting anything", async () => {
+		it("shows the chief judge's paddler without the controller emitting anything", async () => {
 			await renderFollowingArena()
 
 			publishPosition()
@@ -241,13 +241,13 @@ describe("Arena", () => {
 			expect(screen.queryByText("RIVERA")).not.toBeInTheDocument()
 		})
 
-		it("shows the controller's athlete until a head judge position arrives", async () => {
+		it("shows the controller's athlete until a chief judge position arrives", async () => {
 			await renderFollowingArena()
 
 			expect(await screen.findByText("RIVERA")).toBeInTheDocument()
 		})
 
-		it("asks the head judge for its position on entering follow, and adopts the answer", async () => {
+		it("asks the chief judge for its position on entering follow, and adopts the answer", async () => {
 			await renderFollowingArena()
 
 			act(() => {
@@ -261,7 +261,7 @@ describe("Arena", () => {
 			expect(await screen.findByText("JONES")).toBeInTheDocument()
 		})
 
-		it("shows the head judge's heat in the heat summary", async () => {
+		it("shows the chief judge's heat in the heat summary", async () => {
 			await renderFollowingArena({ showHeatSummary: true })
 
 			publishPosition()
@@ -284,7 +284,7 @@ describe("Arena", () => {
 			).toBeInTheDocument()
 		})
 
-		it("ignores the head judge's athlete and heat after returning to Manual", async () => {
+		it("ignores the chief judge's athlete and heat after returning to Manual", async () => {
 			await renderFollowingArena({
 				selectedHeat: "",
 				showHeatSummary: true

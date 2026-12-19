@@ -82,7 +82,7 @@ const countSavedMoves = async (
 	).moves.length
 
 // One pass through a competition as the venue runs it: import a start list,
-// two scribes score a run, the head judge sees the combined score, and the
+// two scribes score a run, the chief judge sees the combined score, and the
 // results and PDF reflect it.
 test("an uploaded competition can be judged by two scribes and produces results", async ({
 	browser,

@@ -168,7 +168,7 @@ const EagerRefetcher = () => {
 }
 
 describe("Leaderboard tower climbs", () => {
-	// The served field, changed by a test to stand for the head judge's locks.
+	// The served field, changed by a test to stand for the chief judge's locks.
 	let field: Entrant[]
 	beforeEach(() => {
 		field = fieldOf(26)

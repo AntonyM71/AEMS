@@ -348,7 +348,7 @@ describe("HeadJudge", () => {
 				])
 			)
 		)
-		// A render loop shows nothing on screen but pins the head judge
+		// A render loop shows nothing on screen but pins the chief judge
 		// tablet's CPU, so commits are the only observable symptom.
 		let commits = 0
 		const countCommit = () => {
@@ -555,7 +555,7 @@ describe("HeadJudge position publishing", () => {
 		)
 	})
 
-	it("publishes the next paddler when the head judge steps forward", async () => {
+	it("publishes the next paddler when the chief judge steps forward", async () => {
 		mountHeadJudge()
 		await waitFor(() =>
 			expect(positionsSent()).toContainEqual(

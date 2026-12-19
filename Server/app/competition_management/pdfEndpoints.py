@@ -123,7 +123,7 @@ def phase_pdf_header(
         pdf.cell(
             0,
             10,
-            text="Bold scores confirmed by head judge, italic are not.",
+            text="Bold scores confirmed by chief judge, italic are not.",
             align="R",
             new_x="LMARGIN",
             new_y="NEXT",

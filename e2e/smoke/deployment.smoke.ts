@@ -127,7 +127,7 @@ test("a deployed AEMS server runs a competition end to end", async ({
 
 	const scribe1 = await openRole("scribe 1", "scribe-button-1")
 	const scribe2 = await openRole("scribe 2", "scribe-button-2")
-	const headJudge = await openRole("head judge", "head-judge-button")
+	const headJudge = await openRole("chief judge", "head-judge-button")
 	const shownName = await scribe1
 		.getByTestId("display-paddler-name")
 		.innerText()
@@ -141,7 +141,7 @@ test("a deployed AEMS server runs a competition end to end", async ({
 			)
 		).moves.length
 
-	await test.step("two scribes score a run and the head judge sees the average", async () => {
+	await test.step("two scribes score a run and the chief judge sees the average", async () => {
 		await scribe1.getByLabel("button1").nth(0).click()
 		await expect.poll(() => savedMoveCount(heat1.id, "1")).toBe(1)
 		await scribe1.getByLabel("button1").nth(1).click()
@@ -170,7 +170,7 @@ test("a deployed AEMS server runs a competition end to end", async ({
 		await Promise.all(
 			[scribe1, scribe2].map(async (scribe) => {
 				await expect(
-					scribe.getByText("Run has been locked by head judge")
+					scribe.getByText("Run has been locked by chief judge")
 				).toBeVisible({ timeout: 10000 })
 				await expect(
 					scribe.getByLabel("button1").first()

@@ -4,7 +4,7 @@ import { BACKEND_URL, proxyFrontendAPIToBackend } from "./helpers/apiProxy"
 import { selectCompetitionAndHeat } from "./helpers/selection"
 import { setupTestData } from "./helpers/testData"
 
-test("the arena follows the head judge, including after a reload", async ({
+test("the arena follows the chief judge, including after a reload", async ({
 	browser,
 	request
 }) => {
@@ -54,7 +54,7 @@ test("the arena follows the head judge, including after a reload", async ({
 
 		await controller.goto("/Broadcast/Controller")
 		await controller
-			.getByRole("button", { name: "Follow head judge" })
+			.getByRole("button", { name: "Follow chief judge" })
 			.click()
 
 		await headJudge.goto("/HeadJudge")
@@ -65,7 +65,7 @@ test("the arena follows the head judge, including after a reload", async ({
 
 		await arena.goto("/Arena")
 
-		// Step the head judge onto the second athlete, whichever position
+		// Step the chief judge onto the second athlete, whichever position
 		// the heat lists it in.
 		const paddlerName = headJudge.getByTestId("display-paddler-name")
 		if (!(await paddlerName.innerText()).includes(secondSurname.toUpperCase())) {

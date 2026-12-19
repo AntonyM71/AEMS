@@ -208,7 +208,7 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 							variant="filled"
 							sx={{ marginBottom: "0.5em" }}
 						>
-							Run has been locked by head judge
+							Run has been locked by chief judge
 						</Alert>
 					)}
 					{isRunOutOfRange && (

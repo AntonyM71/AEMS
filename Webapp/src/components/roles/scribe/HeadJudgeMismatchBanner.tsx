@@ -64,13 +64,13 @@ const MismatchText = ({
 	selectedRun: number
 }) => {
 	if (isDifferentHeat) {
-		return <AlertTitle>Head judge is scoring a different heat</AlertTitle>
+		return <AlertTitle>Chief judge is scoring a different heat</AlertTitle>
 	}
 
 	return (
 		<>
 			<AlertTitle>
-				{`Head judge is on ${fullName(headJudge.athlete)}, run ${
+				{`Chief judge is on ${fullName(headJudge.athlete)}, run ${
 					headJudge.runNumber + 1
 				}`}
 			</AlertTitle>
@@ -119,7 +119,9 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 					disabled={!canJump}
 					onClick={jump}
 				>
-					{isDifferentHeat ? "Switch heat" : "Go to head judge's run"}
+					{isDifferentHeat
+						? "Switch heat"
+						: "Go to chief judge's run"}
 				</Button>
 			}
 		>

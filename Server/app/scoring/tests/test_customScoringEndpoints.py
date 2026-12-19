@@ -581,7 +581,7 @@ class TestAssemblePhaseScores:
         assert [r.did_not_start for r in dns.run_scores] == [True, True]
 
     def test_a_locked_run_with_no_scored_moves_is_a_locked_zero_run(self) -> None:
-        # _B's head judge locked run 1 with nothing scored: it is a real zero,
+        # _B's chief judge locked run 1 with nothing scored: it is a real zero,
         # not a DNS, so _B stays out of the DNS bucket and run 1 reports 0.
         run_statuses = [
             RunStatus(

@@ -166,7 +166,7 @@ describe("Scribe", () => {
 		renderScribe()
 
 		expect(
-			await screen.findByText("Run has been locked by head judge")
+			await screen.findByText("Run has been locked by chief judge")
 		).toBeInTheDocument()
 		expect(screen.getByTestId("button-test-move-1-l")).toBeDisabled()
 

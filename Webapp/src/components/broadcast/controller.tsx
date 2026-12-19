@@ -43,7 +43,7 @@ import { TowerSettings } from "./TowerSettings"
 
 const describeFollowedPosition = (position?: HeadJudgePosition | null) => {
 	if (!position) {
-		return "Waiting for head judge."
+		return "Waiting for chief judge."
 	}
 	const { first_name, last_name } = position.athlete
 
@@ -207,7 +207,7 @@ const OverlayController: React.FC = () => {
 				{followHeadJudge && (
 					<Alert severity="info" sx={{ flex: "1 1 400px" }}>
 						Competition, heat, paddler and run are disabled: the
-						displays are following the head judge.{" "}
+						displays are following the chief judge.{" "}
 						{describeFollowedPosition(headJudgePosition)}
 					</Alert>
 				)}
@@ -227,7 +227,7 @@ const OverlayController: React.FC = () => {
 				>
 					<ToggleButton value="manual">Manual</ToggleButton>
 					<ToggleButton value="follow">
-						Follow head judge
+						Follow chief judge
 					</ToggleButton>
 				</ToggleButtonGroup>
 			</Box>
