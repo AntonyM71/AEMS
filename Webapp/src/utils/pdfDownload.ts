@@ -2,7 +2,7 @@ import axios from "axios"
 
 const FALLBACK_NAME = "download.pdf"
 
-export const filenameFromContentDisposition = (header?: string): string => {
+const filenameFromContentDisposition = (header?: string): string => {
 	const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header ?? "")?.[1]
 	if (encoded) {
 		return decodeURIComponent(encoded)
