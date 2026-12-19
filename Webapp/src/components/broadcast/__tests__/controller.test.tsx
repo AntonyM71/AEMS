@@ -105,6 +105,47 @@ describe("OverlayController", () => {
 		expect(socketHub.openCount("broadcast_control")).toBe(openBeforeToggle)
 	})
 
+	describe("broadcast count around its socket connecting", () => {
+		const broadcastCount = () =>
+			socketHub
+				.emittedOn("broadcast_control")
+				.filter(([event]) => event === "broadcast_control").length
+
+		const settled = async () => {
+			await waitFor(() => expect(broadcastCount()).toBeGreaterThan(0))
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 400))
+			})
+		}
+
+		it("does not re-emit when its socket first connects", async () => {
+			renderWithProviders(<OverlayController />)
+			await settled()
+			const sentOnMount = broadcastCount()
+
+			act(() => socketHub.emit("broadcast_control", "connect"))
+
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 400))
+			})
+			expect(broadcastCount()).toBe(sentOnMount)
+		})
+
+		it("emits its state again when its socket reconnects", async () => {
+			renderWithProviders(<OverlayController />)
+			await settled()
+			act(() => socketHub.emit("broadcast_control", "connect"))
+			await settled()
+			const sentBeforeReconnect = broadcastCount()
+
+			act(() => socketHub.emit("broadcast_control", "connect"))
+
+			await waitFor(() =>
+				expect(broadcastCount()).toBe(sentBeforeReconnect + 1)
+			)
+		})
+	})
+
 	it("carries the pre-selected competition, event and heat into the first broadcast", async () => {
 		renderWithProviders(<OverlayController />, {
 			preloadedState: {

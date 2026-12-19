@@ -129,8 +129,16 @@ const countRequests = async (
 	}
 	socket.on(requestEvent, countOne)
 	// A display's request is lost if it lands before this socket reconnects,
-	// so treat our own (re)connect as a request too.
-	socket.on("connect", countOne)
+	// so treat our own reconnect as a request too. The first connect is not
+	// one: the caller's mount-time emit is buffered on this socket and already
+	// goes out on it.
+	let hasConnected = false
+	socket.on("connect", () => {
+		if (hasConnected) {
+			countOne()
+		}
+		hasConnected = true
+	})
 	await cacheEntryRemoved
 	if (emitSocketKey && emitSockets[emitSocketKey] === socket) {
 		emitSockets[emitSocketKey] = null
