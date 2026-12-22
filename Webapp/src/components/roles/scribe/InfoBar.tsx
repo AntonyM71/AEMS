@@ -13,7 +13,11 @@ import {
 	getScoredMoves
 } from "../../../redux/atoms/scoring"
 
-import { useGetManyAvailablebonusesGetQuery } from "../../../redux/services/aemsApi"
+import {
+	PydanticBonusRelationship,
+	useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery,
+	useGetManyAvailablebonusesGetQuery
+} from "../../../redux/services/aemsApi"
 import {
 	calculateSingleJudgeRunScore,
 	countedTimedMoveIds
@@ -56,6 +60,13 @@ export const InfoBar = ({
 		},
 		{ refetchOnReconnect: true }
 	)
+	// Loaded with the bonuses, so a tap on a just-scored move already applies
+	// them. A failed load means no relationships, never a blocked screen.
+	const bonusRelationships =
+		useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery(
+			{ scoresheetId: paddlerInfo.scoresheet },
+			{ skip: !paddlerInfo.scoresheet, refetchOnReconnect: true }
+		)
 
 	const usesMysteryMultiplier = useUsesMysteryMultiplier(
 		paddlerInfo.scoresheet
@@ -125,7 +136,12 @@ export const InfoBar = ({
 						<ScoredMoveList
 							scoredMoves={scoredMoves}
 							availableMoves={availableMoves}
-							availableBonuses={availableBonuses}
+							availableBonuses={
+								bonusRelationships.isLoading
+									? undefined
+									: availableBonuses
+							}
+							bonusRelationships={bonusRelationships.data}
 							isRunLocked={isRunLocked}
 						/>
 					</Grid>
@@ -199,11 +215,13 @@ export const ScoredMoveList = ({
 	scoredMoves,
 	availableMoves,
 	availableBonuses,
+	bonusRelationships,
 	isRunLocked
 }: {
 	scoredMoves: scoredMovesType[]
 	availableMoves: movesType[] | undefined
 	availableBonuses: AvailableBonusType[] | undefined
+	bonusRelationships?: PydanticBonusRelationship[]
 	isRunLocked?: boolean
 }) => {
 	const scoredBonuses = useSelector(getScoredBonuses)
@@ -243,6 +261,7 @@ export const ScoredMoveList = ({
 							scoredBonuses={scoredBonuses}
 							availableMoves={availableMoves}
 							availableBonuses={availableBonuses}
+							bonusRelationships={bonusRelationships}
 							chipActionsDisabled={isRunLocked}
 							isTimedInstanceCounted={countedTimedIds.has(
 								scoredMove.id

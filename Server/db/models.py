@@ -210,6 +210,23 @@ class AvailableBonuses(Base):
     schema = "public"
 
 
+class BonusRelationship(Base):
+    """A scoresheet-wide link between two bonus types, keyed by bonus name.
+
+    `includes`: scoring `bonus_name` also scores `related_bonus_name`.
+    `excludes`: the two bonuses are mutually exclusive (stored once, symmetric).
+    """
+
+    __tablename__ = "bonusRelationships"
+    sheet_id = Column(
+        UUID(as_uuid=True), ForeignKey(FK_SCORESHEET_ID), primary_key=True
+    )
+    kind = Column(String, primary_key=True)
+    bonus_name = Column(String, primary_key=True)
+    related_bonus_name = Column(String, primary_key=True)
+    schema = "public"
+
+
 class ScoredMoves(Base):
     __tablename__ = "scoredMoves"
     id = Column(

@@ -22,6 +22,7 @@ from app.scoresheetEndpoints import (
 )
 from app.scoring.run_status import RunKey, set_run_status
 from app.scoring.run_submission import (
+    MutuallyExclusiveBonusesError,
     StaleSubmissionError,
     UpdatingLockedRunError,
     submit_scores,
@@ -171,6 +172,10 @@ async def update_athlete_score(
         )
     except (UpdatingLockedRunError, StaleSubmissionError) as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
+    except MutuallyExclusiveBonusesError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        ) from e
     except Exception as e:
         logging.exception("Error Updating Score")
         raise HTTPException(

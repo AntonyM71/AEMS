@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from typing import Any, Literal
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from db.client import get_transaction_session
 from db.models import (
     AvailableBonuses,
     AvailableMoves,
+    BonusRelationship,
     ScoredBonuses,
     ScoredMoves,
     ScoreSheet,
@@ -40,12 +42,102 @@ class PydanticAvailableBonuses(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PydanticBonusRelationship(BaseModel):
+    kind: Literal["includes", "excludes"]
+    bonus_name: str
+    related_bonus_name: str
+
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+
 class AddUpdateScoresheetRequest(BaseModel):
     moves: list[PydanticAvailableMoves] = Field(default_factory=list)
     bonuses: list[PydanticAvailableBonuses] = Field(default_factory=list)
     uses_mystery_multiplier: bool | None = None
+    # None leaves the stored relationships alone; a list replaces them.
+    relationships: list[PydanticBonusRelationship] | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+def normalise_relationships(
+    relationships: Iterable[PydanticBonusRelationship],
+) -> list[PydanticBonusRelationship]:
+    """Drop duplicates, storing each mutually exclusive pair once in name order."""
+
+    def canonical(r: PydanticBonusRelationship) -> PydanticBonusRelationship:
+        if r.kind == "excludes" and r.related_bonus_name < r.bonus_name:
+            return PydanticBonusRelationship(
+                kind="excludes",
+                bonus_name=r.related_bonus_name,
+                related_bonus_name=r.bonus_name,
+            )
+        return r
+
+    return sorted(
+        {canonical(r) for r in relationships},
+        key=lambda r: (r.kind, r.bonus_name, r.related_bonus_name),
+    )
+
+
+def _include_closure(name: str, includes: dict[str, set[str]]) -> set[str]:
+    """`name` plus every bonus it includes, directly or through a chain."""
+    seen = {name}
+    stack = [name]
+    while stack:
+        for included in includes.get(stack.pop(), set()) - seen:
+            seen.add(included)
+            stack.append(included)
+    return seen
+
+
+def relationship_errors(
+    bonus_names: set[str], relationships: list[PydanticBonusRelationship]
+) -> list[str]:
+    """Why this set of relationships cannot be saved; empty when it can."""
+    errors = [
+        f"{name} is not a bonus on this scoresheet."
+        for r in relationships
+        for name in (r.bonus_name, r.related_bonus_name)
+        if name not in bonus_names
+    ]
+    errors += [
+        f"{r.bonus_name} cannot be related to itself."
+        for r in relationships
+        if r.bonus_name == r.related_bonus_name
+    ]
+    if errors:
+        return errors
+
+    includes: dict[str, set[str]] = {}
+    for r in relationships:
+        if r.kind == "includes":
+            includes.setdefault(r.bonus_name, set()).add(r.related_bonus_name)
+    excludes = [r for r in relationships if r.kind == "excludes"]
+
+    for name in sorted(includes):
+        reachable = set().union(
+            *(_include_closure(i, includes) for i in includes[name])
+        )
+        if name in reachable:
+            errors.append(f"{name} includes itself through a chain of includes.")
+            continue
+        closure = reachable | {name}
+        for r in excludes:
+            pair = {r.bonus_name, r.related_bonus_name}
+            if not pair <= closure:
+                continue
+            if name in pair:
+                (other,) = pair - {name}
+                errors.append(
+                    f"{name} includes {other}, which it is mutually exclusive with."
+                )
+            else:
+                errors.append(
+                    f"{name} includes both {r.bonus_name} and "
+                    f"{r.related_bonus_name}, which are mutually exclusive."
+                )
+    return errors
 
 
 def _ids_to_remove(existing_ids: set[UUID], incoming_ids: set[UUID]) -> list[UUID]:
@@ -129,6 +221,22 @@ def _delete_removed(db: Session, existing: dict, ids_to_remove: list[UUID]) -> N
         db.delete(existing[id_])
 
 
+@scoresheet_router.get("/scoresheet/{scoresheet_id}/bonusRelationships")
+def get_bonus_relationships(
+    scoresheet_id: UUID,
+    db: Session = Depends(get_transaction_session),
+) -> list[PydanticBonusRelationship]:
+    with db.begin():
+        rows = (
+            db.query(BonusRelationship)
+            .filter(BonusRelationship.sheet_id == scoresheet_id)
+            .all()
+        )
+        return normalise_relationships(
+            PydanticBonusRelationship.model_validate(row) for row in rows
+        )
+
+
 @scoresheet_router.post(
     "/addUpdateScoresheet/{scoresheet_id}",
     responses={
@@ -136,7 +244,8 @@ def _delete_removed(db: Session, existing: dict, ids_to_remove: list[UUID]) -> N
             "description": (
                 "Cannot delete moves or bonuses that are used in scored runs."
             )
-        }
+        },
+        422: {"description": "The bonus relationships are not valid."},
     },
 )
 def add_update_scoresheet(
@@ -144,6 +253,18 @@ def add_update_scoresheet(
     scoresheet: AddUpdateScoresheetRequest,
     db: Session = Depends(get_transaction_session),
 ) -> None:
+    relationships = (
+        None
+        if scoresheet.relationships is None
+        else normalise_relationships(scoresheet.relationships)
+    )
+    if relationships is not None:
+        errors = relationship_errors(
+            {bonus.name for bonus in scoresheet.bonuses}, relationships
+        )
+        if errors:
+            raise HTTPException(status_code=422, detail=" ".join(errors))
+
     with db.begin():
         existing_moves = {
             move.id: move
@@ -223,6 +344,14 @@ def add_update_scoresheet(
         )
         _delete_removed(db, existing_bonuses, bonus_ids_to_remove)
         _delete_removed(db, existing_moves, move_ids_to_remove)
+        if relationships is not None:
+            db.query(BonusRelationship).filter(
+                BonusRelationship.sheet_id == scoresheet_id
+            ).delete()
+            db.add_all(
+                BonusRelationship(sheet_id=scoresheet_id, **r.model_dump())
+                for r in relationships
+            )
         if scoresheet.uses_mystery_multiplier is not None:
             db.query(ScoreSheet).filter(ScoreSheet.id == scoresheet_id).update(
                 {"uses_mystery_multiplier": scoresheet.uses_mystery_multiplier}

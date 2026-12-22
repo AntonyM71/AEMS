@@ -1003,4 +1003,194 @@ describe("ScoresheetMoves", () => {
 			expect(unsavedWarning()).toBeInTheDocument()
 		})
 	})
+
+	describe("bonus relationships", () => {
+		const relationshipBonuses: AvailableBonuses[] = [
+			"Air",
+			"Huge",
+			"Clean",
+			"SuperClean"
+		].map((name, index) => ({
+			id: `bonus-${name}`,
+			sheet_id: "test-id",
+			move_id: "1",
+			name,
+			score: 10,
+			display_order: index
+		}))
+
+		const serveRelationships = (
+			saved: {
+				kind: string
+				bonus_name: string
+				related_bonus_name: string
+			}[]
+		) => {
+			const submitted: { body?: Record<string, any> } = {}
+			useScoresheetHandlers({
+				bonuses: relationshipBonuses,
+				onSubmit: (body) => {
+					submitted.body = body
+				}
+			})
+			server.use(
+				http.get("/api/scoresheet/test-id/bonusRelationships", () =>
+					HttpResponse.json(saved)
+				)
+			)
+
+			return submitted
+		}
+
+		const choose = async (
+			user: ReturnType<typeof userEvent.setup>,
+			picker: string,
+			option: string
+		) => {
+			await user.click(screen.getByRole("combobox", { name: picker }))
+			await user.click(screen.getByRole("option", { name: option }))
+			await user.keyboard("{Escape}")
+		}
+
+		const save = (user: ReturnType<typeof userEvent.setup>) =>
+			user.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+
+		it("sends a chosen superset with the saved exclusion on update", async () => {
+			const submitted = serveRelationships([
+				{
+					kind: "excludes",
+					bonus_name: "Clean",
+					related_bonus_name: "SuperClean"
+				}
+			])
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+			expect(
+				await screen.findByRole("combobox", { name: "Clean excludes" })
+			).toHaveTextContent("SuperClean")
+
+			await choose(user, "Huge includes", "Air")
+			expect(
+				await screen.findByText(/You have unsaved changes/)
+			).toBeInTheDocument()
+			await save(user)
+
+			await waitFor(() =>
+				expect(submitted.body?.relationships).toEqual(
+					expect.arrayContaining([
+						{
+							kind: "includes",
+							bonus_name: "Huge",
+							related_bonus_name: "Air"
+						},
+						{
+							kind: "excludes",
+							bonus_name: "Clean",
+							related_bonus_name: "SuperClean"
+						}
+					])
+				)
+			)
+			expect(submitted.body?.relationships).toHaveLength(2)
+		})
+
+		it("shows an exclusion on both bonuses", async () => {
+			serveRelationships([])
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await choose(user, "Clean excludes", "SuperClean")
+
+			expect(
+				screen.getByRole("combobox", { name: "SuperClean excludes" })
+			).toHaveTextContent("Clean")
+		})
+
+		it("does not offer a bonus as related to itself", async () => {
+			serveRelationships([])
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await user.click(
+				screen.getByRole("combobox", { name: "Huge includes" })
+			)
+
+			expect(
+				screen.getAllByRole("option").map((o) => o.textContent)
+			).toEqual(["Air", "Clean", "SuperClean"])
+		})
+
+		it("explains superset and mutually exclusive on hover", async () => {
+			serveRelationships([])
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await user.hover(screen.getByLabelText("What Includes means"))
+			expect(await screen.findByRole("tooltip")).toHaveTextContent(
+				/Superset: scoring this bonus also scores/
+			)
+			await user.unhover(screen.getByLabelText("What Includes means"))
+
+			await user.hover(screen.getByLabelText("What Excludes means"))
+			await waitFor(() =>
+				expect(screen.getByRole("tooltip")).toHaveTextContent(
+					/Mutually exclusive: these bonuses cannot both be scored/
+				)
+			)
+		})
+
+		it("drops a deleted bonus type's relationships", async () => {
+			const submitted = serveRelationships([
+				{
+					kind: "includes",
+					bonus_name: "Huge",
+					related_bonus_name: "Air"
+				}
+			])
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+			expect(
+				await screen.findByRole("combobox", { name: "Huge includes" })
+			).toHaveTextContent("Air")
+
+			await user.click(screen.getByTestId("delete-bonus-Air"))
+			await save(user)
+
+			await waitFor(() =>
+				expect(submitted.body?.relationships).toEqual([])
+			)
+		})
+
+		it("shows the server's reason when it rejects the relationships", async () => {
+			serveRelationships([])
+			server.use(
+				http.post("/api/addUpdateScoresheet/:id", () =>
+					HttpResponse.json(
+						{
+							detail: "Huge includes itself through a chain of includes."
+						},
+						{ status: 422 }
+					)
+				)
+			)
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await save(user)
+
+			await waitFor(() =>
+				expect(toast.error).toHaveBeenCalledWith(
+					"Huge includes itself through a chain of includes."
+				)
+			)
+		})
+	})
 })

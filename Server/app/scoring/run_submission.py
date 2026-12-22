@@ -2,9 +2,11 @@
 
 A submission replaces the Judge's Scored Moves, Scored Bonuses and Mystery
 Multiplier for the Run in a single transaction, and is rejected when the Run is
-locked or a newer submission from the same Judge already applied.
+locked, a scored move carries two Mutually Exclusive Bonuses, or a newer
+submission from the same Judge already applied.
 """
 
+from collections import defaultdict
 from uuid import UUID
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -12,7 +14,14 @@ from sqlalchemy.orm import Session
 
 from app.scoring.run_status import RunKey, is_run_locked
 from app.scoring.scoring_logic import AddUpdateScoredMovesRequest
-from db.models import RunMultiplier, RunUpdate, ScoredBonuses, ScoredMoves
+from db.models import (
+    AvailableBonuses,
+    BonusRelationship,
+    RunMultiplier,
+    RunUpdate,
+    ScoredBonuses,
+    ScoredMoves,
+)
 
 
 class UpdatingLockedRunError(Exception):
@@ -21,6 +30,53 @@ class UpdatingLockedRunError(Exception):
 
 class StaleSubmissionError(Exception):
     pass
+
+
+class MutuallyExclusiveBonusesError(Exception):
+    pass
+
+
+def exclusive_pairs_scored(
+    bonus_names_by_move: dict[UUID, set[str]],
+    exclusions: list[tuple[str, str]],
+) -> list[tuple[str, str]]:
+    """The mutually exclusive pairs that some single scored move carries both of."""
+    return sorted(
+        {
+            pair
+            for names in bonus_names_by_move.values()
+            for pair in exclusions
+            if set(pair) <= names
+        }
+    )
+
+
+def _reject_mutually_exclusive_bonuses(
+    db: Session, update: AddUpdateScoredMovesRequest
+) -> None:
+    if not update.bonuses:
+        return
+    bonus_ids = {bonus.bonus_id for bonus in update.bonuses}
+    available = {
+        b.id: b
+        for b in db.query(AvailableBonuses).filter(AvailableBonuses.id.in_(bonus_ids))
+    }
+    exclusions = [
+        (r.bonus_name, r.related_bonus_name)
+        for r in db.query(BonusRelationship).filter(
+            BonusRelationship.kind == "excludes",
+            BonusRelationship.sheet_id.in_({b.sheet_id for b in available.values()}),
+        )
+    ]
+    names_by_move: dict[UUID, set[str]] = defaultdict(set)
+    for bonus in update.bonuses:
+        if bonus.bonus_id in available:
+            names_by_move[bonus.move_id].add(available[bonus.bonus_id].name)
+    pairs = exclusive_pairs_scored(names_by_move, exclusions)
+    if pairs:
+        described = "; ".join(f"{a} and {b}" for a, b in pairs)
+        msg = f"Mutually exclusive bonuses scored on one move: {described}"
+        raise MutuallyExclusiveBonusesError(msg)
 
 
 def _advance_watermark_if_newer(
@@ -107,6 +163,7 @@ def _apply(
     if is_run_locked(db, run):
         msg = "Score Update not processed as the run is locked"
         raise UpdatingLockedRunError(msg)
+    _reject_mutually_exclusive_bonuses(db, update)
     if not _advance_watermark_if_newer(db, run, judge_id, update.request_id):
         msg = "Score Update not processed as a newer submission already applied"
         raise StaleSubmissionError(msg)
