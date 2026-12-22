@@ -22,8 +22,12 @@ export interface movesType {
 	rb_score: number
 }
 
-export type AvailableMoveDirections = "S" | "LR" | "FB"
-export type directionType = frontLeftDirections | rightBackDirections | "S"
+export type AvailableMoveDirections = "S" | "LR" | "FB" | "T"
+export type directionType =
+	| frontLeftDirections
+	| rightBackDirections
+	| "S"
+	| "T"
 export type frontLeftDirections = "L" | "F"
 export type rightBackDirections = "R" | "B"
 export type removeScoredMoveType = (id: string) => void
@@ -33,6 +37,7 @@ export interface scoredMovesType {
 
 	moveId: string
 	direction: directionType
+	seconds?: number
 }
 export interface scoredBonusType {
 	id: string
@@ -70,5 +75,6 @@ export const convertListToScoredMovesType = (
 	responses.map((response) => ({
 		id: response.id,
 		moveId: response.move_id,
-		direction: response.direction as directionType // Assuming directionType is defined
+		direction: response.direction as directionType, // Assuming directionType is defined
+		...(response.seconds != null && { seconds: response.seconds })
 	}))

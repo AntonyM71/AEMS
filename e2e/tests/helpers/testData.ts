@@ -20,7 +20,8 @@ export interface TestData {
  * athlete -> heat -> athlete-heat, named uniquely so concurrent calls don't collide.
  */
 export async function setupTestData(
-	request: APIRequestContext
+	request: APIRequestContext,
+	scoresheetName = "icf_2025"
 ): Promise<TestData> {
 	const competitionId = randomUUID()
 	const uniqueSuffix = `${Date.now()} ${randomUUID().slice(0, 8)}`
@@ -31,11 +32,11 @@ export async function setupTestData(
 	})
 	expect(compResponse.status()).toBe(201)
 
-	// Use the seeded icf_2025 scoresheet (pre-loaded by the CI seed step via
-	// `python -m scripts.seed_scoresheets`) so available moves exist without
-	// additional setup.
+	// Use a seeded scoresheet (icf_2025 unless named; pre-loaded by the CI seed
+	// step via `python -m scripts.seed_scoresheets`) so available moves exist
+	// without additional setup.
 	const scoresheetResponse = await request.get(
-		`${BACKEND_URL}/scoresheet/?name____list=icf_2025`
+		`${BACKEND_URL}/scoresheet/?name____list=${scoresheetName}`
 	)
 	expect(scoresheetResponse.status()).toBe(200)
 	const scoresheets = (await scoresheetResponse.json()) as Array<{ id: string }>

@@ -1,5 +1,7 @@
+import json
 from functools import partial
-from uuid import UUID
+from pathlib import Path
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 import pytest
 
@@ -1494,3 +1496,65 @@ class TestBuildTieBreakReason:
             f"Tie resolved by highest scoring run: #7 (30.00), "
             f"athlete {UUID(B)} (25.00)"
         )
+
+
+SQUIRT_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "squirt_scoring_cases.json").read_text()
+)
+
+
+def _fixture_uuid(symbol: str) -> UUID:
+    return uuid5(NAMESPACE_URL, symbol)
+
+
+@pytest.mark.parametrize("case", SQUIRT_CASES, ids=lambda c: c["name"])
+def test_judge_run_score_matches_the_shared_scoring_fixture(case: dict) -> None:
+    """The same fixture is asserted by scoringUtils.spec.ts so the mirrors agree."""
+    available_moves = [
+        AvailableMoves(
+            id=_fixture_uuid(m["id"]),
+            sheet_id=_fixture_uuid("sheet"),
+            name=m["name"],
+            fl_score=m["fl_score"],
+            rb_score=m["rb_score"],
+            direction=m["direction"],
+        )
+        for m in case["available_moves"]
+    ]
+    available_bonuses = [
+        AvailableBonuses(
+            id=_fixture_uuid(b["id"]),
+            sheet_id=_fixture_uuid("sheet"),
+            move_id=_fixture_uuid(b["move_id"]),
+            name=b["name"],
+            score=b["score"],
+        )
+        for b in case["available_bonuses"]
+    ]
+    scored_moves = [
+        _move(
+            str(_fixture_uuid(m["id"])),
+            str(_fixture_uuid(m["move_id"])),
+            m["direction"],
+        ).model_copy(update={"seconds": m.get("seconds")})
+        for m in case["moves"]
+    ]
+    scored_bonuses = [
+        _bonus(
+            id=_fixture_uuid(b["id"]),
+            move_id=_fixture_uuid(b["move_id"]),
+            bonus_id=_fixture_uuid(b["bonus_id"]),
+        )
+        for b in case["bonuses"]
+    ]
+
+    result = calculate_run_score(
+        scored_moves,
+        scored_bonuses,
+        available_moves,
+        available_bonuses,
+        mystery_multiplier=case["multiplier"] or 1.0,
+    )
+
+    assert result.score == pytest.approx(case["expected"]["score"], abs=0.005)
+    assert result.highest_scoring_move == case["expected"]["highest_scoring_move"]

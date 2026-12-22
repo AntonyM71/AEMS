@@ -12,6 +12,7 @@ export interface ScoringStateType {
 
 	scoredMoves: scoredMovesType[]
 	scoredBonuses: scoredBonusType[]
+	mysteryMultiplier: number
 	currentMove: string
 	userRole: string
 }
@@ -22,6 +23,7 @@ export const scoringInitialState: ScoringStateType = {
 
 	scoredMoves: [],
 	scoredBonuses: [],
+	mysteryMultiplier: 1,
 	currentMove: "",
 	userRole: ""
 }
@@ -33,10 +35,16 @@ export const updateScoredMoves =
 export const updateScoredBonuses = createAction<scoredBonusType[]>(
 	"updateScoredBonuses"
 )
+// An omitted mysteryMultiplier resets to 1, so a run loaded without a recorded
+// depth never inherits the previous run's.
 export const updateScoredMovesAndBonuses = createAction<{
 	moves: scoredMovesType[]
 	bonuses: scoredBonusType[]
+	mysteryMultiplier?: number
 }>("updateScoredMovesAndBonuses")
+export const updateMysteryMultiplier = createAction<number>(
+	"updateMysteryMultiplier"
+)
 export const updateAvailableMoves = createAction<movesType[]>(
 	"updateAvailableMoves"
 )
@@ -64,6 +72,10 @@ export const scoringReducer = createReducer(scoringInitialState, (builder) => {
 		.addCase(updateScoredMovesAndBonuses, (state, action) => {
 			state.scoredBonuses = action.payload.bonuses
 			state.scoredMoves = action.payload.moves
+			state.mysteryMultiplier = action.payload.mysteryMultiplier ?? 1
+		})
+		.addCase(updateMysteryMultiplier, (state, action) => {
+			state.mysteryMultiplier = action.payload
 		})
 		.addCase(updateScoredMoves, (state, action) => {
 			// "mutate" the array by calling push()
@@ -85,6 +97,8 @@ export const scoringReducer = createReducer(scoringInitialState, (builder) => {
 
 export const getScoredMoves = (state: RootState) => state.score.scoredMoves
 export const getScoredBonuses = (state: RootState) => state.score.scoredBonuses
+export const getMysteryMultiplier = (state: RootState) =>
+	state.score.mysteryMultiplier
 
 export const getCurrentPaddlerIndex = (state: RootState) =>
 	state.score.selectedPaddler

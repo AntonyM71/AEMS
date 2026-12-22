@@ -70,7 +70,9 @@ def _bonus_to_request_dict(bonus, display_order=None):  # noqa: ANN001, ANN202
         "move_id": str(bonus.move_id),
         "name": bonus.name,
         "score": bonus.score,
-        "display_order": bonus.display_order if display_order is None else display_order,
+        "display_order": bonus.display_order
+        if display_order is None
+        else display_order,
     }
 
 
@@ -98,7 +100,9 @@ def _create_referenced_move_and_bonus(
 
 
 def _setup_referenced_item_mocks(
-    mock_db_session: Session, move, bonus  # noqa: ANN001
+    mock_db_session: Session,
+    move,  # noqa: ANN001
+    bonus,  # noqa: ANN001
 ) -> None:
     mock_db_session.query.side_effect = [
         _build_query_mock([move]),
@@ -343,3 +347,56 @@ def test_add_update_scoresheet_allows_display_order_updates_for_referenced_items
     assert bonus_existing.display_order == 1
     assert move_existing.name == "Original Name"
     assert bonus_existing.name == "Original Bonus"
+
+
+def test_add_update_scoresheet_saves_a_timed_move_and_the_multiplier_flag(
+    test_client: TestClient, mock_db_session: Session
+) -> None:
+    sheet_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    sheet_query = MagicMock()
+    mock_db_session.query.side_effect = [
+        _build_query_mock([]),
+        _build_query_mock([]),
+        sheet_query,
+    ]
+    timed_move_id = UUID("77777777-7777-7777-7777-777777777777")
+
+    response = test_client.post(
+        f"/addUpdateScoresheet/{sheet_id}",
+        json={
+            "moves": [
+                {
+                    "id": str(timed_move_id),
+                    "sheet_id": str(sheet_id),
+                    "name": "Mystery/Mush",
+                    "fl_score": 20,
+                    "rb_score": 0,
+                    "direction": "T",
+                    "display_order": 0,
+                }
+            ],
+            "bonuses": [],
+            "uses_mystery_multiplier": True,
+        },
+    )
+
+    assert response.status_code == 200
+    (added,) = (c.args[0] for c in mock_db_session.add.call_args_list)
+    assert (added.name, added.direction, added.fl_score) == ("Mystery/Mush", "T", 20)
+    sheet_query.filter.return_value.update.assert_called_once_with(
+        {"uses_mystery_multiplier": True}
+    )
+
+
+def test_add_update_scoresheet_leaves_the_flag_alone_when_not_sent(
+    test_client: TestClient, mock_db_session: Session
+) -> None:
+    sheet_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    mock_db_session.query.side_effect = [_build_query_mock([]), _build_query_mock([])]
+
+    response = test_client.post(
+        f"/addUpdateScoresheet/{sheet_id}", json={"moves": [], "bonuses": []}
+    )
+
+    assert response.status_code == 200
+    assert mock_db_session.query.call_count == 2

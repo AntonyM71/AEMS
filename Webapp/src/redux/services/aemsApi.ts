@@ -870,7 +870,8 @@ export type PhaseResponse = {
 export type PydanticScoredMoves = {
 	id: string
 	move_id: string
-	direction: "L" | "R" | "F" | "B" | "S"
+	direction: "L" | "R" | "F" | "B" | "S" | "T"
+	seconds?: number | null
 }
 export type PydanticScoredBonuses = {
 	id: string
@@ -881,6 +882,7 @@ export type AddUpdateScoredMovesRequest = {
 	moves?: PydanticScoredMoves[]
 	bonuses?: PydanticScoredBonuses[]
 	request_id: string
+	mystery_multiplier?: number | null
 }
 export type PydanticScoredMovesResponse = {
 	id: string
@@ -891,6 +893,7 @@ export type PydanticScoredMovesResponse = {
 	judge_id: string
 	athlete_id: string
 	direction: string
+	seconds?: number | null
 }
 export type PydanticScoredBonusesResponse = {
 	id: string
@@ -901,6 +904,9 @@ export type PydanticScoredBonusesResponse = {
 export type ScoredMovesAndBonusesResponse = {
 	moves: PydanticScoredMovesResponse[]
 	bonuses: PydanticScoredBonusesResponse[]
+	mystery_multipliers?: {
+		[key: string]: number
+	}
 }
 export type AthleteScoreInfo = {
 	score: number
@@ -909,6 +915,7 @@ export type AthleteScoreInfo = {
 export type JudgeScores = {
 	judge_id: string
 	score_info: AthleteScoreInfo
+	mystery_multiplier?: number
 }
 export type RunScores = {
 	run_number: number
@@ -945,7 +952,7 @@ export type PydanticAvailableMoves = {
 	name: string
 	fl_score: number
 	rb_score: number
-	direction: "LR" | "FB" | "S"
+	direction: "LR" | "FB" | "S" | "T"
 	display_order?: number | null
 }
 export type PydanticAvailableBonuses = {
@@ -959,6 +966,7 @@ export type PydanticAvailableBonuses = {
 export type AddUpdateScoresheetRequest = {
 	moves?: PydanticAvailableMoves[]
 	bonuses?: PydanticAvailableBonuses[]
+	uses_mystery_multiplier?: boolean | null
 }
 export type EventNested = {
 	id: string
@@ -1072,10 +1080,12 @@ export type AthleteUpdate = {
 export type ScoreSheetResponse = {
 	id: string
 	name: string
+	uses_mystery_multiplier: boolean
 }
 export type ScoreSheetCreate = {
 	id?: string | null
 	name: string
+	uses_mystery_multiplier?: boolean
 }
 export type AvailableMovesResponse = {
 	id: string

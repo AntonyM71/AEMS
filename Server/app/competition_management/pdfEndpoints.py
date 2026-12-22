@@ -5,6 +5,7 @@ from datetime import date
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fpdf import FPDF
@@ -74,7 +75,6 @@ def sanitize_filename(filename: str) -> str:
     """
     filename = "".join(c for c in filename if ord(c) >= 32 and ord(c) != 127)
     filename = filename.strip(". ")
-    filename = filename.replace(" ", "_")
     # `;` and `,` are Content-Disposition parameter/value delimiters (RFC 6266);
     # the rest are invalid in filenames on common filesystems.
     invalid_chars = '<>:"/\\|?*;,'
@@ -251,7 +251,13 @@ def setup_pdf_footer(
 
 def create_pdf_response(pdf: FPDF, filename: str) -> Response:
     safe_filename = sanitize_filename(filename)
-    headers = {"Content-Disposition": f"attachment; filename={safe_filename}"}
+    ascii_fallback = safe_filename.encode("ascii", "replace").decode().replace("?", "_")
+    headers = {
+        "Content-Disposition": (
+            f'inline; filename="{ascii_fallback}"; '
+            f"filename*=UTF-8''{quote(safe_filename)}"
+        )
+    }
     return Response(
         content=bytes(pdf.output()), media_type="application/pdf", headers=headers
     )
@@ -459,7 +465,10 @@ def phase_pdf(
                 get_competition_image(db, competition_metadata.id, ImageKind.SIGNATURE),
             )
 
-        filename = f"{competition_metadata.name}_{event_metadata.name}_{phase_metadata.name}.pdf"
+        filename = (
+            f"{competition_metadata.name} - {event_metadata.name} - "
+            f"{phase_metadata.name} results.pdf"
+        )
         return create_pdf_response(pdf, filename)
 
     except Exception as e:
@@ -509,10 +518,14 @@ def heat_pdf(
             .one()
         )
         if len(heat_info_list) == 1:
-            filename = f"{first_competition.name}_{heat_info_list[0].name}.pdf"
+            filename = (
+                f"{first_competition.name} - {heat_info_list[0].name} startlist.pdf"
+            )
         else:
             # Multiple heats: indicate count to avoid overly long filenames
-            filename = f"{first_competition.name}_{len(heat_info_list)}_Heats.pdf"
+            filename = (
+                f"{first_competition.name} - {len(heat_info_list)} heats startlist.pdf"
+            )
 
         return create_pdf_response(pdf, filename)
 
@@ -554,7 +567,7 @@ def heat_results_pdf(
             get_competition_image(db, competition.id, ImageKind.LOGO),
         )
 
-        filename = f"{competition.name}_{heat_info.name}_results.pdf"
+        filename = f"{competition.name} - {heat_info.name} results.pdf"
         return create_pdf_response(pdf, filename)
 
     except Exception as e:

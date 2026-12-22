@@ -1,0 +1,538 @@
+[
+  {
+    "name": "appendix5_worked_example",
+    "note": "Super Clean Heli Split Wheel: 50 + 50 + 50 + 50",
+    "available_moves": [
+      {
+        "id": "split-wheel",
+        "name": "Split Wheel",
+        "fl_score": 50,
+        "rb_score": 50,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [
+      {
+        "id": "sw-clean",
+        "move_id": "split-wheel",
+        "name": "Clean",
+        "score": 50
+      },
+      {
+        "id": "sw-super",
+        "move_id": "split-wheel",
+        "name": "Super Clean",
+        "score": 50
+      },
+      {
+        "id": "sw-heli",
+        "move_id": "split-wheel",
+        "name": "Heli",
+        "score": 50
+      }
+    ],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "split-wheel",
+        "direction": "L"
+      }
+    ],
+    "bonuses": [
+      {
+        "id": "b1",
+        "move_id": "s1",
+        "bonus_id": "sw-clean"
+      },
+      {
+        "id": "b2",
+        "move_id": "s1",
+        "bonus_id": "sw-super"
+      },
+      {
+        "id": "b3",
+        "move_id": "s1",
+        "bonus_id": "sw-heli"
+      }
+    ],
+    "multiplier": null,
+    "expected": {
+      "score": 200,
+      "highest_scoring_move": 200
+    }
+  },
+  {
+    "name": "chest_multiplier",
+    "note": "split wheel 200 + cartwheel 25 + mush 4s and 2s (80 + 40) = 345; 345 x 1.6 = 552; highest move is the unmultiplied 200",
+    "available_moves": [
+      {
+        "id": "split-wheel",
+        "name": "Split Wheel",
+        "fl_score": 50,
+        "rb_score": 50,
+        "direction": "LR"
+      },
+      {
+        "id": "cartwheel",
+        "name": "Cartwheel",
+        "fl_score": 25,
+        "rb_score": 25,
+        "direction": "LR"
+      },
+      {
+        "id": "mush",
+        "name": "Mystery/Mush",
+        "fl_score": 20,
+        "rb_score": 0,
+        "direction": "T"
+      }
+    ],
+    "available_bonuses": [
+      {
+        "id": "sw-clean",
+        "move_id": "split-wheel",
+        "name": "Clean",
+        "score": 50
+      },
+      {
+        "id": "sw-super",
+        "move_id": "split-wheel",
+        "name": "Super Clean",
+        "score": 50
+      },
+      {
+        "id": "sw-heli",
+        "move_id": "split-wheel",
+        "name": "Heli",
+        "score": 50
+      }
+    ],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "split-wheel",
+        "direction": "L"
+      },
+      {
+        "id": "s2",
+        "move_id": "cartwheel",
+        "direction": "R"
+      },
+      {
+        "id": "s3",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 4
+      },
+      {
+        "id": "s4",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 2
+      }
+    ],
+    "bonuses": [
+      {
+        "id": "b1",
+        "move_id": "s1",
+        "bonus_id": "sw-clean"
+      },
+      {
+        "id": "b2",
+        "move_id": "s1",
+        "bonus_id": "sw-super"
+      },
+      {
+        "id": "b3",
+        "move_id": "s1",
+        "bonus_id": "sw-heli"
+      }
+    ],
+    "multiplier": 1.6,
+    "expected": {
+      "score": 552,
+      "highest_scoring_move": 200
+    }
+  },
+  {
+    "name": "float_product_is_rounded",
+    "note": "45 x 1.4 is 62.99999999999999 in floating point; the total is rounded to 63",
+    "available_moves": [
+      {
+        "id": "m45",
+        "name": "Forty-five",
+        "fl_score": 45,
+        "rb_score": 45,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "m45",
+        "direction": "L"
+      }
+    ],
+    "bonuses": [],
+    "multiplier": 1.4,
+    "expected": {
+      "score": 63,
+      "highest_scoring_move": 45
+    }
+  },
+  {
+    "name": "depth_between_anchors",
+    "note": "100 x 1.5 = 150",
+    "available_moves": [
+      {
+        "id": "m100",
+        "name": "Hundred",
+        "fl_score": 100,
+        "rb_score": 100,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "m100",
+        "direction": "L"
+      }
+    ],
+    "bonuses": [],
+    "multiplier": 1.5,
+    "expected": {
+      "score": 150,
+      "highest_scoring_move": 100
+    }
+  },
+  {
+    "name": "no_multiplier_is_one",
+    "note": "no depth recorded scores as 1.0",
+    "available_moves": [
+      {
+        "id": "m100",
+        "name": "Hundred",
+        "fl_score": 100,
+        "rb_score": 100,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "m100",
+        "direction": "L"
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 100,
+      "highest_scoring_move": 100
+    }
+  },
+  {
+    "name": "mush_best_two_of_three",
+    "note": "4s, 2s and 1s at 20 per second: 80 + 40 count, the 20 does not",
+    "available_moves": [
+      {
+        "id": "mush",
+        "name": "Mystery/Mush",
+        "fl_score": 20,
+        "rb_score": 0,
+        "direction": "T"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 4
+      },
+      {
+        "id": "s2",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 2
+      },
+      {
+        "id": "s3",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 1
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 120,
+      "highest_scoring_move": 80
+    }
+  },
+  {
+    "name": "mush_bonus_counted_before_best_two",
+    "note": "a bonus on a 1s instance (20 + 100 = 120) outranks a 5s instance (100); best two are 120 and 100",
+    "available_moves": [
+      {
+        "id": "mush",
+        "name": "Mystery/Mush",
+        "fl_score": 20,
+        "rb_score": 0,
+        "direction": "T"
+      }
+    ],
+    "available_bonuses": [
+      {
+        "id": "mush-bonus",
+        "move_id": "mush",
+        "name": "Test bonus",
+        "score": 100
+      }
+    ],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 1
+      },
+      {
+        "id": "s2",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 5
+      },
+      {
+        "id": "s3",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 2
+      }
+    ],
+    "bonuses": [
+      {
+        "id": "b1",
+        "move_id": "s1",
+        "bonus_id": "mush-bonus"
+      }
+    ],
+    "multiplier": null,
+    "expected": {
+      "score": 220,
+      "highest_scoring_move": 120
+    }
+  },
+  {
+    "name": "mush_zero_seconds_does_not_displace",
+    "note": "0s, 0s and 3s: only the 3s instance has value",
+    "available_moves": [
+      {
+        "id": "mush",
+        "name": "Mystery/Mush",
+        "fl_score": 20,
+        "rb_score": 0,
+        "direction": "T"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 0
+      },
+      {
+        "id": "s2",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 0
+      },
+      {
+        "id": "s3",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 3
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 60,
+      "highest_scoring_move": 60
+    }
+  },
+  {
+    "name": "mush_is_the_highest_move",
+    "note": "a 5s mush (100) beats a 50-point move for highest scoring move",
+    "available_moves": [
+      {
+        "id": "mush",
+        "name": "Mystery/Mush",
+        "fl_score": 20,
+        "rb_score": 0,
+        "direction": "T"
+      },
+      {
+        "id": "m50",
+        "name": "Fifty",
+        "fl_score": 50,
+        "rb_score": 50,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "mush",
+        "direction": "T",
+        "seconds": 5
+      },
+      {
+        "id": "s2",
+        "move_id": "m50",
+        "direction": "L"
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 150,
+      "highest_scoring_move": 100
+    }
+  },
+  {
+    "name": "directional_duplicates_still_count_once",
+    "note": "the once-per-direction rule is unchanged for ordinary moves",
+    "available_moves": [
+      {
+        "id": "cartwheel",
+        "name": "Cartwheel",
+        "fl_score": 25,
+        "rb_score": 25,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "cartwheel",
+        "direction": "L"
+      },
+      {
+        "id": "s2",
+        "move_id": "cartwheel",
+        "direction": "L"
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 25,
+      "highest_scoring_move": 25
+    }
+  },
+  {
+    "name": "timed_move_scores_by_seconds_whatever_direction_was_submitted",
+    "note": "Mush is timed on the sheet, so L with 3 s is 3 x 20 = 60",
+    "available_moves": [
+      {
+        "id": "mush",
+        "name": "Mystery/Mush",
+        "fl_score": 20,
+        "rb_score": 0,
+        "direction": "T"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "mush",
+        "direction": "L",
+        "seconds": 3
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 60,
+      "highest_scoring_move": 60
+    }
+  },
+  {
+    "name": "untimed_move_ignores_submitted_seconds",
+    "note": "A 30-point left/right move is worth 30 whatever seconds were submitted",
+    "available_moves": [
+      {
+        "id": "cart",
+        "name": "Cartwheel",
+        "fl_score": 30,
+        "rb_score": 30,
+        "direction": "LR"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "cart",
+        "direction": "L",
+        "seconds": 30
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 30,
+      "highest_scoring_move": 30
+    }
+  },
+  {
+    "name": "mystery_exit_two_counts_in_both_forms",
+    "note": "Mystery Exit 2 left/right 40 plus Mystery Exit 2 back/front 40 are two moves, so both count: 80",
+    "available_moves": [
+      {
+        "id": "exit2-lr",
+        "name": "Mystery Exit 2 (L/R)",
+        "fl_score": 40,
+        "rb_score": 40,
+        "direction": "LR"
+      },
+      {
+        "id": "exit2-fb",
+        "name": "Mystery Exit 2 (B/F)",
+        "fl_score": 40,
+        "rb_score": 40,
+        "direction": "FB"
+      }
+    ],
+    "available_bonuses": [],
+    "moves": [
+      {
+        "id": "s1",
+        "move_id": "exit2-lr",
+        "direction": "L"
+      },
+      {
+        "id": "s2",
+        "move_id": "exit2-fb",
+        "direction": "F"
+      }
+    ],
+    "bonuses": [],
+    "multiplier": null,
+    "expected": {
+      "score": 80,
+      "highest_scoring_move": 40
+    }
+  }
+]

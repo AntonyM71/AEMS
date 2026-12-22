@@ -19,7 +19,6 @@ import {
 	GridRowsProp,
 	GridTreeNodeWithRender
 } from "@mui/x-data-grid"
-import axios from "axios"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { useSelector } from "react-redux"
@@ -40,54 +39,19 @@ import {
 } from "../../redux/services/aemsApi"
 import { HandlePostResponse } from "../../utils/rtkQueryHelper"
 
-export const downloadHeatSummaryPDF = async (heats: string[]) => {
+const openPdf = (path: string) =>
+	window.open(
+		`${process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"}${path}`,
+		"_blank"
+	)
+
+export const downloadHeatSummaryPDF = (heats: string[]) => {
 	const searchParams = new URLSearchParams()
 	heats.forEach((h) => searchParams.append("heat_ids", h))
-	const response = await axios.get(
-		`${
-			process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
-		}heat_pdf?${searchParams.toString()}`,
-		{
-			method: "GET",
-			responseType: "blob"
-		}
-	)
-	const file = new Blob([response.data], {
-		type: "application/pdf"
-	})
-	// Build a URL from the file
-	const fileURL = URL.createObjectURL(file)
-	// Open the URL on new Window
-	const pdfWindow = window.open()
-	if (pdfWindow) {
-		pdfWindow.location.href = fileURL
-	}
+	openPdf(`heat_pdf?${searchParams.toString()}`)
 }
-export const downloadHeatResultsPDF = async (heats: string) => {
-	const searchParams = new URLSearchParams()
-
-	searchParams.append("heat_id", heats)
-
-	const response = await axios.get(
-		`${
-			process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
-		}heat_results_pdf?${searchParams.toString()}`,
-		{
-			method: "GET",
-			responseType: "blob"
-		}
-	)
-	const file = new Blob([response.data], {
-		type: "application/pdf"
-	})
-	// Build a URL from the file
-	const fileURL = URL.createObjectURL(file)
-	// Open the URL on new Window
-	const pdfWindow = window.open()
-	if (pdfWindow) {
-		pdfWindow.location.href = fileURL
-	}
-}
+export const downloadHeatResultsPDF = (heat: string) =>
+	openPdf(`heat_results_pdf?${new URLSearchParams({ heat_id: heat })}`)
 export const HeatSummaryTable = ({
 	showAddAthletes = false
 }: {
@@ -122,7 +86,6 @@ export const HeatSummaryTable = ({
 									<Button
 										variant="contained"
 										color="info"
-										// eslint-disable-next-line @typescript-eslint/no-misused-promises
 										onClick={() =>
 											downloadHeatResultsPDF(selectedHeat)
 										}
@@ -133,7 +96,6 @@ export const HeatSummaryTable = ({
 									<Button
 										variant="contained"
 										color="info"
-										// eslint-disable-next-line @typescript-eslint/no-misused-promises
 										onClick={() =>
 											downloadHeatSummaryPDF([
 												selectedHeat
@@ -486,12 +448,6 @@ export const AddAthletesToHeat = (props: {
 	useEffect(() => {
 		setNewHeat(selectedHeat)
 	}, [selectedHeat])
-	const athletes = useGetHeatInfoGetHeatInfoHeatIdGetQuery(
-		{
-			heatId: selectedHeat
-		},
-		{ skip: !selectedHeat }
-	)
 	const [athleteLastName, setAthleteLastName] = useState<string>(
 		initial.lastName
 	)
@@ -594,7 +550,6 @@ export const AddAthletesToHeat = (props: {
 					"Added Athlete to Heat"
 				)
 			}
-			await athletes.refetch()
 			if (props.handleClose) {
 				props.handleClose()
 			}

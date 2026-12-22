@@ -30,7 +30,7 @@ import {
 	useEmitRunStatusMutation,
 	useRunStatusStreamQuery
 } from "../../../redux/services/streamingApi"
-import { calculateSingleJudgeRunScore } from "../../../utils/scoringUtils"
+import { judgeIdsFor, judgeRunScores } from "../../../utils/judgeRunScores"
 import { HeatScoreTable } from "../../competition/HeatScoreTable"
 import { HeatSummaryTable } from "../../competition/HeatSummaryTable"
 import { SelectorDisplay } from "../../competition/MainSelector"
@@ -92,41 +92,22 @@ const toAthleteInfo = (
 		affiliation: athlete.affiliation
 	}
 
-const judgeIdsFor = (maxJudges: number): string[] =>
-	Array.from({ length: maxJudges }, (_, i) => String(i + 1))
-
 const useJudgeScores = (
 	maxJudges: number,
 	streamMoveData: ScoredMovesAndBonusesResponse | undefined,
 	availableMoves: movesType[],
 	availableBonuses: AvailableBonusType[]
 ) =>
-	useMemo(() => {
-		const allJudgeScores: Record<string, number> = {}
-		const allJudgeMoveAndBonusData: Record<
-			string,
-			ScoredMovesAndBonusesResponse
-		> = {}
-		judgeIdsFor(maxJudges).forEach((jid) => {
-			const judgeData: ScoredMovesAndBonusesResponse = {
-				moves:
-					streamMoveData?.moves?.filter((m) => m.judge_id === jid) ??
-					[],
-				bonuses:
-					streamMoveData?.bonuses?.filter(
-						(b) => b.judge_id === jid
-					) ?? []
-			}
-			allJudgeScores[jid] = calculateMoveAndBonusScore(
-				judgeData,
+	useMemo(
+		() =>
+			judgeRunScores(
+				maxJudges,
+				streamMoveData,
 				availableMoves,
 				availableBonuses
-			)
-			allJudgeMoveAndBonusData[jid] = judgeData
-		})
-
-		return { allJudgeScores, allJudgeMoveAndBonusData }
-	}, [streamMoveData, maxJudges, availableMoves, availableBonuses])
+			),
+		[streamMoveData, maxJudges, availableMoves, availableBonuses]
+	)
 
 // An unspecified flag keeps the current status's value.
 const buildRunStatusUpdate = (
@@ -520,18 +501,4 @@ export default ({
 	)
 }
 
-export const calculateMoveAndBonusScore = (
-	data: ScoredMovesAndBonusesResponse,
-
-	availableMoves: movesType[],
-	availableBonuses: AvailableBonusType[]
-): number => {
-	const score = calculateSingleJudgeRunScore(
-		convertListToScoredMovesType(data.moves),
-		convertListToScoredBonusType(data.bonuses),
-		availableMoves,
-		availableBonuses
-	).score
-
-	return score
-}
+/** One judge's total for the run, with that judge's recorded depth applied. */

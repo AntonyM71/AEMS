@@ -6,8 +6,19 @@ from sqlalchemy.orm import Session
 
 from app.crud.query_helpers import apply_partial_update, refresh_all
 from app.crud.schemas import AthleteHeatCreate, AthleteHeatResponse, AthleteHeatUpdate
+from app.scoring.run_status import (
+    athlete_has_run_status,
+    delete_athlete_run_statuses,
+    move_athlete_run_statuses,
+)
 from db.client import get_transaction_session
-from db.models import AthleteHeat, Phase, RunStatus, ScoredBonuses, ScoredMoves
+from db.models import (
+    AthleteHeat,
+    Phase,
+    RunMultiplier,
+    ScoredBonuses,
+    ScoredMoves,
+)
 
 athleteheat_router = APIRouter(prefix="/athleteheat", tags=["athleteheat"])
 
@@ -50,14 +61,19 @@ def _destination_is_occupied(
     if has_moves is not None:
         return True
 
-    has_run_status = db.execute(
-        select(RunStatus.id)
-        .where(RunStatus.heat_id == heat_id)
-        .where(RunStatus.phase_id == phase_id)
-        .where(RunStatus.athlete_id == athlete_id)
+    if athlete_has_run_status(
+        db, heat_id=heat_id, phase_id=phase_id, athlete_id=athlete_id
+    ):
+        return True
+
+    has_depth = db.execute(
+        select(RunMultiplier.run_number)
+        .where(RunMultiplier.heat_id == heat_id)
+        .where(RunMultiplier.phase_id == phase_id)
+        .where(RunMultiplier.athlete_id == athlete_id)
         .limit(1)
     ).first()
-    return has_run_status is not None
+    return has_depth is not None
 
 
 def _move_athlete_scores(
@@ -96,20 +112,34 @@ def _move_athlete_scores(
             .where(ScoredMoves.id.in_(source_moves))
             .values(heat_id=destination_heat_id, phase_id=destination_phase_id)
         )
+        move_athlete_run_statuses(
+            db,
+            athlete_id=athlete_id,
+            source_heat_id=source_heat_id,
+            source_phase_id=source_phase_id,
+            destination_heat_id=destination_heat_id,
+            destination_phase_id=destination_phase_id,
+        )
         db.execute(
-            update(RunStatus)
-            .where(RunStatus.heat_id == source_heat_id)
-            .where(RunStatus.phase_id == source_phase_id)
-            .where(RunStatus.athlete_id == athlete_id)
+            update(RunMultiplier)
+            .where(RunMultiplier.heat_id == source_heat_id)
+            .where(RunMultiplier.phase_id == source_phase_id)
+            .where(RunMultiplier.athlete_id == athlete_id)
             .values(heat_id=destination_heat_id, phase_id=destination_phase_id)
         )
     else:
-        db.execute(delete(ScoredBonuses).where(ScoredBonuses.move_id.in_(source_moves)))
         db.execute(
-            delete(RunStatus)
-            .where(RunStatus.heat_id == source_heat_id)
-            .where(RunStatus.phase_id == source_phase_id)
-            .where(RunStatus.athlete_id == athlete_id)
+            delete(RunMultiplier)
+            .where(RunMultiplier.heat_id == source_heat_id)
+            .where(RunMultiplier.phase_id == source_phase_id)
+            .where(RunMultiplier.athlete_id == athlete_id)
+        )
+        db.execute(delete(ScoredBonuses).where(ScoredBonuses.move_id.in_(source_moves)))
+        delete_athlete_run_statuses(
+            db,
+            heat_id=source_heat_id,
+            phase_id=source_phase_id,
+            athlete_id=athlete_id,
         )
         db.execute(delete(ScoredMoves).where(ScoredMoves.id.in_(source_moves)))
 

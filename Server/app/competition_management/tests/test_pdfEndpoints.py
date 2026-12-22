@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.competition_management.pdfEndpoints import (
+    create_pdf_response,
     heat_pdf,
     heat_results_pdf,
     phase_pdf,
@@ -67,9 +68,9 @@ def mock_phase() -> MagicMock:
 
 @pytest.fixture
 def mock_heat() -> MagicMock:
-    return MagicMock(
-        spec=Heat, id=uuid.uuid4(), name="Test Heat", competition_id=uuid.uuid4()
-    )
+    heat = MagicMock(spec=Heat, id=uuid.uuid4(), competition_id=uuid.uuid4())
+    heat.name = "Test Heat"
+    return heat
 
 
 def test_phase_pdf_success(
@@ -99,13 +100,10 @@ def test_phase_pdf_success(
         assert response.media_type == "application/pdf", (
             f"phase_pdf should return application/pdf, got {response.media_type}"
         )
-        expected_filename = "Test_Competition_Test_Event_Test_Phase.pdf"
-        assert (
-            response.headers["Content-Disposition"]
-            == f"attachment; filename={expected_filename}"
-        ), (
-            f"Content-Disposition should be 'attachment; filename={expected_filename}', "
-            f"got {response.headers['Content-Disposition']!r}"
+        assert response.headers["Content-Disposition"] == (
+            'inline; filename="Test Competition - Test Event - Test Phase '
+            "results.pdf\"; filename*=UTF-8''Test%20Competition%20-%20Test%20Event"
+            "%20-%20Test%20Phase%20results.pdf"
         )
 
 
@@ -122,25 +120,15 @@ def test_phase_pdf_db_error(mock_db_session: Session, sample_phase_id: str) -> N
     )
 
 
-def test_heat_pdf_success(
-    mock_db_session: Session, mock_competition: MagicMock
-) -> None:
-    # Create a heat ID and mock heat with matching ID
-    heat_id = str(uuid.uuid4())
-    mock_heat = MagicMock(spec=Heat)
-    mock_heat.id = heat_id
-    mock_heat.name = "Test Heat"
-    mock_heat.competition_id = mock_competition.id
-
-    # Mock database queries
-    mock_db_session.query.return_value.where.return_value.order_by.return_value.all.return_value = [
-        mock_heat
-    ]
+def _heat_pdf_response(
+    mock_db_session: Session,
+    mock_competition: MagicMock,
+    heats: list[MagicMock],
+) -> Any:
+    mock_db_session.query.return_value.where.return_value.order_by.return_value.all.return_value = heats
     mock_db_session.query.return_value.filter.return_value.one.return_value = (
         mock_competition
     )
-
-    # Mock heat info logic
     with patch(
         "app.competition_management.pdfEndpoints.get_heat_info_logic"
     ) as mock_heat_info:
@@ -160,23 +148,31 @@ def test_heat_pdf_success(
                 last_phase_rank=1,
             )
         ]
+        return heat_pdf(heat_ids=[str(heat.id) for heat in heats], db=mock_db_session)
 
-        response = heat_pdf(heat_ids=[heat_id], db=mock_db_session)
 
-        assert response.status_code == 200, (
-            f"heat_pdf should return HTTP 200, got {response.status_code}"
-        )
-        assert response.media_type == "application/pdf", (
-            f"heat_pdf should return application/pdf, got {response.media_type}"
-        )
-        expected_filename = "Test_Competition_Test_Heat.pdf"
-        assert (
-            response.headers["Content-Disposition"]
-            == f"attachment; filename={expected_filename}"
-        ), (
-            f"Content-Disposition should be 'attachment; filename={expected_filename}', "
-            f"got {response.headers['Content-Disposition']!r}"
-        )
+def test_heat_pdf_success(
+    mock_db_session: Session, mock_competition: MagicMock
+) -> None:
+    # Create a heat ID and mock heat with matching ID
+    heat_id = str(uuid.uuid4())
+    mock_heat = MagicMock(spec=Heat)
+    mock_heat.id = heat_id
+    mock_heat.name = "Test Heat"
+    mock_heat.competition_id = mock_competition.id
+
+    response = _heat_pdf_response(mock_db_session, mock_competition, [mock_heat])
+
+    assert response.status_code == 200, (
+        f"heat_pdf should return HTTP 200, got {response.status_code}"
+    )
+    assert response.media_type == "application/pdf", (
+        f"heat_pdf should return application/pdf, got {response.media_type}"
+    )
+    assert response.headers["Content-Disposition"] == (
+        'inline; filename="Test Competition - Test Heat startlist.pdf"; '
+        "filename*=UTF-8''Test%20Competition%20-%20Test%20Heat%20startlist.pdf"
+    )
 
 
 def test_heat_pdf_no_ids() -> None:
@@ -184,7 +180,7 @@ def test_heat_pdf_no_ids() -> None:
     assert response.status_code == 404, (
         f"heat_pdf with no IDs should return HTTP 404, got {response.status_code}"
     )
-    assert b"Please provide a list of Heat IDs" == response.body, (
+    assert response.body == b"Please provide a list of Heat IDs", (
         f"heat_pdf with no IDs should explain the error, got {response.body!r}"
     )
 
@@ -208,7 +204,7 @@ def test_heat_pdf_multiple_heats(
 ) -> None:
     """Test heat PDF with multiple heats uses count-based filename"""
     # Create multiple heat IDs and mock heats
-    heat_ids = [str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())]
+    heat_ids = [str(uuid.uuid4()) for _ in range(3)]
     mock_heats = []
     for i, heat_id in enumerate(heat_ids):
         mock_heat = MagicMock(spec=Heat)
@@ -217,49 +213,18 @@ def test_heat_pdf_multiple_heats(
         mock_heat.competition_id = mock_competition.id
         mock_heats.append(mock_heat)
 
-    # Mock database queries
-    mock_db_session.query.return_value.where.return_value.order_by.return_value.all.return_value = mock_heats
-    mock_db_session.query.return_value.filter.return_value.one.return_value = (
-        mock_competition
+    response = _heat_pdf_response(mock_db_session, mock_competition, mock_heats)
+
+    assert response.status_code == 200, (
+        f"heat_pdf with multiple heats should return HTTP 200, got {response.status_code}"
     )
-
-    # Mock heat info logic
-    with patch(
-        "app.competition_management.pdfEndpoints.get_heat_info_logic"
-    ) as mock_heat_info:
-        mock_heat_info.return_value = [
-            HeatInfoResponse(
-                athlete_heat_id=uuid.uuid4(),
-                heat_id=uuid.uuid4(),
-                athlete_id=uuid.uuid4(),
-                phase_id=uuid.uuid4(),
-                number_of_runs=3,
-                number_of_runs_for_score=2,
-                scoresheet=uuid.uuid4(),
-                first_name="John",
-                last_name="Doe",
-                event_name="Test Event",
-                bib="123",
-                last_phase_rank=1,
-            )
-        ]
-
-        response = heat_pdf(heat_ids=heat_ids, db=mock_db_session)
-
-        assert response.status_code == 200, (
-            f"heat_pdf with multiple heats should return HTTP 200, got {response.status_code}"
-        )
-        assert response.media_type == "application/pdf", (
-            f"heat_pdf should return application/pdf, got {response.media_type}"
-        )
-        expected_filename = "Test_Competition_3_Heats.pdf"
-        assert (
-            response.headers["Content-Disposition"]
-            == f"attachment; filename={expected_filename}"
-        ), (
-            f"3-heat PDF should use count-based filename '{expected_filename}', "
-            f"got {response.headers['Content-Disposition']!r}"
-        )
+    assert response.media_type == "application/pdf", (
+        f"heat_pdf should return application/pdf, got {response.media_type}"
+    )
+    assert response.headers["Content-Disposition"] == (
+        'inline; filename="Test Competition - 3 heats startlist.pdf"; '
+        "filename*=UTF-8''Test%20Competition%20-%203%20heats%20startlist.pdf"
+    )
 
 
 def test_heat_results_pdf_success(
@@ -309,13 +274,8 @@ def test_heat_results_pdf_success(
         assert response.media_type == "application/pdf", (
             f"heat_results_pdf should return application/pdf, got {response.media_type}"
         )
-        assert "Test_Heat" in response.headers["Content-Disposition"], (
-            f"Content-Disposition should include the heat name 'Test_Heat', "
-            f"got {response.headers['Content-Disposition']!r}"
-        )
-        assert "results.pdf" in response.headers["Content-Disposition"], (
-            f"Content-Disposition should include 'results.pdf', "
-            f"got {response.headers['Content-Disposition']!r}"
+        assert response.headers["Content-Disposition"].startswith(
+            'inline; filename="Test Competition - Test Heat results.pdf"'
         )
 
 
@@ -324,7 +284,7 @@ def test_heat_results_pdf_no_id() -> None:
     assert response.status_code == 404, (
         f"heat_results_pdf with no ID should return HTTP 404, got {response.status_code}"
     )
-    assert b"Please provide a list of Heat IDs" == response.body, (
+    assert response.body == b"Please provide a list of Heat IDs", (
         f"heat_results_pdf with no ID should explain the error, got {response.body!r}"
     )
 
@@ -459,8 +419,8 @@ def test_phase_pdf_notes_use_compact_line_height(mock_phase: MagicMock) -> None:
 
 def test_sanitize_filename() -> None:
     """Test filename sanitization with various inputs"""
-    assert sanitize_filename("Test Competition Name") == "Test_Competition_Name", (
-        'Spaces should be converted to underscores: "Test Competition Name" -> "Test_Competition_Name"'
+    assert sanitize_filename("Test Competition Name") == "Test Competition Name", (
+        "Spaces should be kept so saved files read naturally"
     )
 
     assert sanitize_filename("Test<>Competition") == "Test__Competition", (
@@ -477,15 +437,15 @@ def test_sanitize_filename() -> None:
         'All invalid characters should each become an underscore: "Test<>:/\\|?*File" -> "Test________File"'
     )
 
-    assert sanitize_filename("  Test File  ") == "Test_File", (
+    assert sanitize_filename("  Test File  ") == "Test File", (
         'Leading/trailing spaces should be stripped: "  Test File  " -> "Test_File"'
     )
-    assert sanitize_filename("...Test File...") == "Test_File", (
+    assert sanitize_filename("...Test File...") == "Test File", (
         'Leading/trailing dots should be stripped: "...Test File..." -> "Test_File"'
     )
 
     assert (
-        sanitize_filename("Test Event 2024 - Phase 1") == "Test_Event_2024_-_Phase_1"
+        sanitize_filename("Test Event 2024 - Phase 1") == "Test Event 2024 - Phase 1"
     ), (
         'Hyphens and digits should be preserved: "Test Event 2024 - Phase 1" -> "Test_Event_2024_-_Phase_1"'
     )
@@ -510,7 +470,7 @@ def test_sanitize_filename() -> None:
     )
     assert (
         sanitize_filename("Valid\r\nContent-Type: text/html\r\nName")
-        == "ValidContent-Type__text_htmlName"
+        == "ValidContent-Type_ text_htmlName"
     ), (
         "CR/LF header-injection payload should have control chars stripped and "
         "remaining special chars replaced with underscores"
@@ -520,9 +480,9 @@ def test_sanitize_filename() -> None:
         "Semicolon (Content-Disposition parameter separator) should become underscore: "
         '"Test;Filename" -> "Test_Filename"'
     )
-    assert sanitize_filename("heat; type=injection") == "heat__type=injection", (
+    assert sanitize_filename("heat; type=injection") == "heat_ type=injection", (
         "Semicolons and surrounding spaces should become underscores: "
-        '"heat; type=injection" -> "heat__type=injection"'
+        '"heat; type=injection" -> "heat_ type=injection"'
     )
     assert sanitize_filename("Test,Filename") == "Test_Filename", (
         "Comma (HTTP header-value separator) should become underscore: "
@@ -620,4 +580,81 @@ def test_heat_pdf_exception(
 
     assert exc_info.value.status_code == 500, (
         f"heat_pdf DB error should raise HTTP 500, got {exc_info.value.status_code}"
+    )
+
+
+def test_phase_results_pdf_prints_the_multiplied_run_score_for_a_squirt_run(
+    mock_phase: MagicMock,
+) -> None:
+    from app.competition_management.pdfEndpoints import (
+        BrandPDF,
+        build_phase_pdf_content,
+    )
+    from app.scoring.scoring_logic import (
+        AthleteMovesWithJudgeInfo,
+        AvailableMoves,
+        PydanticScoredMovesResponse,
+        calculate_heat_scores,
+        organise_moves_by_athlete_run_judge,
+    )
+
+    athlete_id, move_id = uuid.uuid4(), uuid.uuid4()
+    split_wheel = AvailableMoves(
+        id=move_id,
+        sheet_id=uuid.uuid4(),
+        name="Split Wheel",
+        fl_score=50,
+        rb_score=50,
+        direction="LR",
+    )
+    scored = PydanticScoredMovesResponse(
+        id=uuid.uuid4(),
+        move_id=move_id,
+        heat_id=uuid.uuid4(),
+        phase_id=uuid.uuid4(),
+        athlete_id=athlete_id,
+        run_number=0,
+        judge_id="1",
+        direction="L",
+    )
+    organised = organise_moves_by_athlete_run_judge(
+        [scored], [], multipliers={(athlete_id, 0, "1"): 1.6}
+    )
+    [athlete_scores] = calculate_heat_scores(
+        athlete_moves_list=[
+            AthleteMovesWithJudgeInfo(**organised[0].model_dump(), number_of_judges=1)
+        ],
+        available_moves=[split_wheel],
+        available_bonuses=[],
+        run_statuses=[],
+        scoring_runs=1,
+    )
+    phase_scores = PhaseScoresResponse(
+        phase_id=str(uuid.uuid4()),
+        scores=[
+            AthleteScoresWithAthleteInfo(
+                **athlete_scores.model_dump(),
+                first_name="Jo",
+                last_name="Rivera",
+                bib_number=1,
+            )
+        ],
+    )
+    mock_phase.number_of_runs = 1
+    pdf = BrandPDF()
+    pdf.set_compression(False)
+
+    build_phase_pdf_content(pdf, mock_phase, phase_scores)
+
+    printed = bytes(pdf.output())
+    assert b"(80.0)" in printed
+    assert b"(80.00)" in printed
+    assert b"(50.0)" not in printed
+
+
+def test_pdf_response_filename_is_header_safe_for_non_ascii() -> None:
+    response = create_pdf_response(MagicMock(output=lambda: b"%PDF"), "Café/Open.pdf")
+
+    assert response.headers["Content-Disposition"] == (
+        "inline; filename=\"Caf__Open.pdf\"; filename*=UTF-8''Caf%C3%A9_Open.pdf"
     )

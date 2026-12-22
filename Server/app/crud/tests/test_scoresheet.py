@@ -20,6 +20,7 @@ def mock_scoresheet_data() -> dict[str, Any]:
     return {
         "id": UUID("11111111-1111-1111-1111-111111111111"),
         "name": "Test ScoreSheet",
+        "uses_mystery_multiplier": False,
     }
 
 
@@ -51,6 +52,7 @@ def test_get_many_scoresheets_no_filters(
     assert data[0] == {
         "id": "11111111-1111-1111-1111-111111111111",
         "name": "Test ScoreSheet",
+        "uses_mystery_multiplier": False,
     }
 
     # Verify SQLAlchemy call
@@ -244,6 +246,7 @@ def test_post_insert_many_scoresheets(
     assert data[0] == {
         "id": "22222222-2222-2222-2222-222222222222",
         "name": "New ScoreSheet",
+        "uses_mystery_multiplier": False,
     }
 
     # Verify database operations
@@ -255,3 +258,28 @@ def test_post_insert_many_scoresheets(
     add_call_args = mock_db_session.add.call_args
     added_scoresheet = add_call_args[0][0]
     assert added_scoresheet.name == "New ScoreSheet"
+
+
+def test_post_scoresheet_with_mystery_multiplier_reads_back_on(
+    test_client: TestClient, mock_db_session: Session
+) -> None:
+    """A scoresheet created with the multiplier flag on is returned with it on"""
+
+    def mock_add(scoresheet):  # noqa: ANN202, ANN001
+        scoresheet.id = UUID("33333333-3333-3333-3333-333333333333")
+
+    mock_db_session.add.side_effect = mock_add
+
+    response = test_client.post(
+        "/scoresheet/",
+        json=[{"name": "Squirt", "uses_mystery_multiplier": True}],
+    )
+
+    assert response.status_code == 201
+    assert response.json() == [
+        {
+            "id": "33333333-3333-3333-3333-333333333333",
+            "name": "Squirt",
+            "uses_mystery_multiplier": True,
+        }
+    ]

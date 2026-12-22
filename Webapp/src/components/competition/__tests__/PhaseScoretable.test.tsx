@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit"
-import { screen, waitFor } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
 import { server } from "../../../mocks/server"
@@ -182,11 +182,8 @@ describe("PhaseScoreTable", () => {
 		expect(props.rows).toHaveLength(0)
 	})
 
-	it("should handle PDF download", async () => {
-		const mockWindow = { location: { href: "" } }
-		window.open = jest.fn().mockReturnValue(mockWindow)
-		const createObjectURL = jest.fn().mockReturnValue("mock-url")
-		URL.createObjectURL = createObjectURL
+	it("opens the phase PDF in a new tab", async () => {
+		window.open = jest.fn()
 
 		store.dispatch({
 			type: "competitions/setSelectedPhase",
@@ -195,39 +192,22 @@ describe("PhaseScoreTable", () => {
 
 		renderWithProviders(<PhaseScoreTable />, { store })
 
-		// Wait for download button to appear
-		const downloadButton = await screen.findByTestId("download-pdf-button")
 		const user = userEvent.setup()
-		await user.click(downloadButton)
+		await user.click(await screen.findByTestId("download-pdf-button"))
 
-		// Verify PDF download
-		await waitFor(() => {
-			expect(createObjectURL).toHaveBeenCalled()
-		})
-		expect(window.open).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
+		expect(window.open).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/phase_pdf\/1$/),
+			"_blank"
+		)
 	})
 
 	it.each([
-		{ switchedOn: true, expected: "true" },
-		{ switchedOn: false, expected: null }
+		{ switchedOn: true, suffix: "?signed=true" },
+		{ switchedOn: false, suffix: "" }
 	])(
 		"requests a signed PDF only when the switch is on ($switchedOn)",
-		async ({ switchedOn, expected }) => {
-			window.open = jest.fn().mockReturnValue({ location: { href: "" } })
-			URL.createObjectURL = jest.fn().mockReturnValue("mock-url")
-			const requestedSigned: (string | null)[] = []
-			server.use(
-				http.get("/api/phase_pdf/:phaseId", ({ request }) => {
-					requestedSigned.push(
-						new URL(request.url).searchParams.get("signed")
-					)
-
-					return new HttpResponse("mock pdf content", {
-						headers: { "Content-Type": "application/pdf" }
-					})
-				})
-			)
+		async ({ switchedOn, suffix }) => {
+			window.open = jest.fn()
 			store.dispatch({
 				type: "competitions/setSelectedPhase",
 				payload: "1"
@@ -247,9 +227,12 @@ describe("PhaseScoreTable", () => {
 			}
 			await user.click(downloadButton)
 
-			await waitFor(() => {
-				expect(requestedSigned).toEqual([expected])
-			})
+			expect(window.open).toHaveBeenCalledWith(
+				expect.stringMatching(
+					new RegExp(`/api/phase_pdf/1${suffix.replace("?", "\\?")}$`)
+				),
+				"_blank"
+			)
 		}
 	)
 })

@@ -264,6 +264,159 @@ describe("ScoresheetMoves", () => {
 		expect(bonusScoreInput).toBeInTheDocument()
 	})
 
+	describe("the mystery multiplier flag", () => {
+		const serveSheet = (uses_mystery_multiplier: boolean) =>
+			server.use(
+				http.get("/api/availablemoves", () =>
+					HttpResponse.json(mockMoves)
+				),
+				http.get("/api/availablebonuses", () =>
+					HttpResponse.json(mockBonuses)
+				),
+				http.get("/api/scoresheet", () =>
+					HttpResponse.json([
+						{
+							id: "test-id",
+							name: "Sheet",
+							uses_mystery_multiplier
+						}
+					])
+				)
+			)
+
+		it("shows the saved setting", async () => {
+			serveSheet(true)
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await waitFor(() =>
+				expect(
+					screen.getByTestId("uses-mystery-multiplier")
+				).toBeChecked()
+			)
+		})
+
+		it("is off for a scoresheet that never set it", async () => {
+			serveSheet(false)
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			expect(
+				screen.getByTestId("uses-mystery-multiplier")
+			).not.toBeChecked()
+		})
+
+		it("warns of an unsaved change when toggled, and sends the setting on save", async () => {
+			serveSheet(false)
+			let saved: Record<string, any> | undefined
+			server.use(
+				http.post(
+					"/api/addUpdateScoresheet/:id",
+					async ({ request }) => {
+						saved = (await request.json()) as Record<string, any>
+
+						return HttpResponse.json({ success: true })
+					}
+				)
+			)
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await user.click(screen.getByTestId("uses-mystery-multiplier"))
+
+			expect(
+				await screen.findByText(/You have unsaved changes/)
+			).toBeInTheDocument()
+			await user.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+
+			await waitFor(() =>
+				expect(saved?.uses_mystery_multiplier).toBe(true)
+			)
+		})
+	})
+
+	describe("saving before the mystery multiplier setting has loaded", () => {
+		const captureSave = () => {
+			const saved: { body?: Record<string, any> } = {}
+			server.use(
+				http.get("/api/availablemoves", () =>
+					HttpResponse.json(mockMoves)
+				),
+				http.get("/api/availablebonuses", () =>
+					HttpResponse.json(mockBonuses)
+				),
+				http.post(
+					"/api/addUpdateScoresheet/:id",
+					async ({ request }) => {
+						saved.body = (await request.json()) as Record<
+							string,
+							any
+						>
+
+						return HttpResponse.json({ success: true })
+					}
+				)
+			)
+
+			return saved
+		}
+
+		it("omits the setting and disables the checkbox while the scoresheet is loading", async () => {
+			const saved = captureSave()
+			server.use(
+				http.get("/api/scoresheet", async () => {
+					await delay(1500)
+
+					return HttpResponse.json([
+						{
+							id: "test-id",
+							name: "Sheet",
+							uses_mystery_multiplier: true
+						}
+					])
+				})
+			)
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			expect(screen.getByTestId("uses-mystery-multiplier")).toBeDisabled()
+			await user.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+
+			await waitFor(() => expect(saved.body).toBeDefined())
+			expect(saved.body).not.toHaveProperty("uses_mystery_multiplier")
+		})
+
+		it("omits the setting when the scoresheet query fails", async () => {
+			const saved = captureSave()
+			server.use(
+				http.get("/api/scoresheet", () =>
+					HttpResponse.json({ detail: "boom" }, { status: 500 })
+				)
+			)
+			const user = userEvent.setup()
+			renderScoresheet(store)
+			await waitForScoresheetToLoad()
+
+			await waitFor(() =>
+				expect(
+					screen.getByTestId("uses-mystery-multiplier")
+				).toBeDisabled()
+			)
+			await user.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+
+			await waitFor(() => expect(saved.body).toBeDefined())
+			expect(saved.body).not.toHaveProperty("uses_mystery_multiplier")
+		})
+	})
+
 	it("successfully updates scoresheet", async () => {
 		let updateCalled = false
 

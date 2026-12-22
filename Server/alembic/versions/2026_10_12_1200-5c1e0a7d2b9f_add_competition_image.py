@@ -1,7 +1,7 @@
 """Add competition image
 
 Revision ID: 5c1e0a7d2b9f
-Revises: 337e72020f04
+Revises: 50117c82f84c
 Create Date: 2026-10-12 12:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "5c1e0a7d2b9f"
-down_revision = "337e72020f04"
+down_revision = "50117c82f84c"
 branch_labels = None
 depends_on = None
 

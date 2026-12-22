@@ -1,0 +1,237 @@
+{
+  "uses_mystery_multiplier": true,
+  "moves": [
+    {
+      "Move": "Spin",
+      "Value": 5,
+      "Direction": "LR",
+      "Clean": 5,
+      "SuperClean": 5,
+      "Heli": 0
+    },
+    {
+      "Move": "Stall",
+      "Value": 10,
+      "Direction": "FB",
+      "Clean": 10,
+      "SuperClean": 10,
+      "Heli": 10
+    },
+    {
+      "Move": "Bow Pirouette",
+      "Value": 15,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Stern Pirouette",
+      "Value": 20,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Change of Direction",
+      "Value": 10,
+      "Direction": "LR",
+      "Clean": 10,
+      "SuperClean": 10,
+      "Heli": 10
+    },
+    {
+      "Move": "Cartwheel",
+      "Value": 25,
+      "Direction": "LR",
+      "Clean": 25,
+      "SuperClean": 25,
+      "Heli": 25
+    },
+    {
+      "Move": "Switchwheel",
+      "Value": 50,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Bow Screw",
+      "Value": 20,
+      "Direction": "LR",
+      "Clean": 20,
+      "SuperClean": 20,
+      "Heli": 20
+    },
+    {
+      "Move": "Stern Screw",
+      "Value": 20,
+      "Direction": "LR",
+      "Clean": 20,
+      "SuperClean": 20,
+      "Heli": 20
+    },
+    {
+      "Move": "Washout",
+      "Value": 40,
+      "Direction": "LR",
+      "Clean": 40,
+      "SuperClean": 40,
+      "Heli": 40
+    },
+    {
+      "Move": "Party Trick",
+      "Value": 30,
+      "Direction": "S",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Zero to Hero",
+      "Value": 40,
+      "Direction": "S",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "One-Armed Bandit",
+      "Value": 35,
+      "Direction": "LR",
+      "Clean": 35,
+      "SuperClean": 35,
+      "Heli": 35
+    },
+    {
+      "Move": "Split Wheel",
+      "Value": 50,
+      "Direction": "LR",
+      "Clean": 50,
+      "SuperClean": 50,
+      "Heli": 50
+    },
+    {
+      "Move": "Loop",
+      "Value": 60,
+      "Direction": "FB",
+      "Clean": 60,
+      "SuperClean": 60,
+      "Heli": 60
+    },
+    {
+      "Move": "Tricky-Woo",
+      "Value": 80,
+      "Direction": "LR",
+      "Clean": 80,
+      "SuperClean": 80,
+      "Heli": 80
+    },
+    {
+      "Move": "Woo-Tricky",
+      "Value": 80,
+      "Direction": "LR",
+      "Clean": 80,
+      "SuperClean": 80,
+      "Heli": 80
+    },
+    {
+      "Move": "Screwing Around",
+      "Value": 100,
+      "Direction": "LR",
+      "Clean": 100,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Changing Around",
+      "Value": 120,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Trophy 1",
+      "Value": 50,
+      "Direction": "S",
+      "Clean": 50,
+      "SuperClean": 50,
+      "Heli": 50
+    },
+    {
+      "Move": "Trophy 2",
+      "Value": 90,
+      "Direction": "S",
+      "Clean": 90,
+      "SuperClean": 90,
+      "Heli": 90
+    },
+    {
+      "Move": "Trophy 3",
+      "Value": 120,
+      "Direction": "S",
+      "Clean": 120,
+      "SuperClean": 120,
+      "Heli": 120
+    },
+    {
+      "Move": "Mystery Exit 1 (L/R)",
+      "Value": 20,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Mystery Exit 1 (B/F)",
+      "Value": 20,
+      "Direction": "FB",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Mystery Exit 2 (L/R)",
+      "Value": 40,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Mystery Exit 2 (B/F)",
+      "Value": 40,
+      "Direction": "FB",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Mystery Exit 3 (L/R)",
+      "Value": 90,
+      "Direction": "LR",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Mystery Exit 3 (B/F)",
+      "Value": 90,
+      "Direction": "FB",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    },
+    {
+      "Move": "Mystery/Mush",
+      "Value": 20,
+      "Direction": "T",
+      "Clean": 0,
+      "SuperClean": 0,
+      "Heli": 0
+    }
+  ]
+}

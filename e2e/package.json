@@ -4,6 +4,7 @@
 	"description": "End-to-end Playwright tests for AEMS",
 	"scripts": {
 		"test": "playwright test",
+		"test:api": "playwright test --grep @api --project=chromium",
 		"test:report": "playwright show-report",
 		"smoke": "playwright test -c smoke/playwright.config.ts"
 	},

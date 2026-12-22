@@ -7,8 +7,10 @@ import {
 	useGetManyAvailablebonusesGetQuery,
 	useGetManyAvailablemovesGetQuery
 } from "../../../redux/services/aemsApi"
+import { depthBreakdown } from "../../../utils/judgeRunScores"
 import { AthleteInfo, CurrentScore } from "../scribe/InfoBar"
 import ScoredMove from "../scribe/InfoBar/ScoredMove"
+import { useUsesMysteryMultiplier } from "../scribe/useUsesMysteryMultiplier"
 import {
 	convertListToScoredBonusType,
 	convertListToScoredMovesType,
@@ -41,10 +43,23 @@ export const JudgeCard = ({
 		{ skip: !selectedAthlete?.scoresheet, refetchOnReconnect: true }
 	)
 
+	const usesMysteryMultiplier = useUsesMysteryMultiplier(
+		selectedAthlete.scoresheet
+	)
+
 	const scoredMoves = convertListToScoredMovesType(
 		moveAndBonusData?.moves ?? []
 	)
 	if (availableMoves.isSuccess && availableBonuses.isSuccess) {
+		const depth = depthBreakdown(
+			usesMysteryMultiplier,
+			judge,
+			scoredMoves,
+			moveAndBonusData,
+			availableMoves.data as movesType[],
+			availableBonuses.data
+		)
+
 		return (
 			<Grid container spacing={1} alignItems={"stretch"}>
 				<Grid size={6}>
@@ -58,7 +73,10 @@ export const JudgeCard = ({
 					</Paper>
 				</Grid>
 				<Grid size={6}>
-					<CurrentScore currentScore={currentScore} />
+					<CurrentScore
+						currentScore={currentScore}
+						multiplication={depth}
+					/>
 				</Grid>
 
 				{[...scoredMoves] // put these into a new array so that reverse works

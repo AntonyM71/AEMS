@@ -321,6 +321,20 @@ export const streamingApi = emptySplitApi.injectEndpoints({
 										) ?? []),
 										...(data.movesAndBonuses.bonuses ?? [])
 									]
+									// A judge who cleared their depth sends none, so
+									// their old entry goes too.
+									const otherJudgesDepths: Record<
+										string,
+										number
+									> = {
+										...draft.mystery_multipliers
+									}
+									delete otherJudgesDepths[judgeIdStr]
+									draft.mystery_multipliers = {
+										...otherJudgesDepths,
+										...data.movesAndBonuses
+											.mystery_multipliers
+									}
 								})
 							}
 						}

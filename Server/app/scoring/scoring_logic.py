@@ -4,13 +4,16 @@ from operator import attrgetter
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+TIMED_DIRECTION = "T"
 
 
 class PydanticScoredMoves(BaseModel):
     id: UUID
     move_id: UUID
-    direction: Literal["L", "R", "F", "B", "S"]
+    direction: Literal["L", "R", "F", "B", "S", "T"]
+    seconds: int | None = Field(default=None, ge=0, le=60)
 
 
 class PydanticScoredBonuses(BaseModel):
@@ -23,8 +26,22 @@ class AddUpdateScoredMovesRequest(BaseModel):
     moves: list[PydanticScoredMoves] = []
     bonuses: list[PydanticScoredBonuses] = []
     request_id: UUID
+    mystery_multiplier: float | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("mystery_multiplier")
+    @classmethod
+    def _multiplier_must_be_a_tenth_from_one_to_two(
+        cls, value: float | None
+    ) -> float | None:
+        if value is None:
+            return value
+        tenths = round(value * 10)
+        if abs(value * 10 - tenths) > 1e-9 or not 10 <= tenths <= 20:
+            msg = "mystery_multiplier must be a whole tenth from 1.0 to 2.0"
+            raise ValueError(msg)
+        return value
 
     @field_validator("request_id")
     @classmethod
@@ -53,6 +70,7 @@ class PydanticScoredMovesResponse(BaseModel):
     judge_id: str
     athlete_id: UUID
     direction: str
+    seconds: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -83,22 +101,28 @@ class AvailableBonuses(BaseModel):
     score: int
 
 
+TIMED_INSTANCES_COUNTED = 2  # ponytail: Appendix 4 fixes "best two"; not configurable
+
+
 def calculate_run_score(
     scored_moves: list[PydanticScoredMovesResponse],
     scored_bonuses: list[PydanticScoredBonusesResponse],
     available_moves: list[AvailableMoves],
     available_bonuses: list[AvailableBonuses],
+    mystery_multiplier: float = 1.0,
 ) -> AthleteScoreInfo:
     """Expects moves from a single paddler, run, and judge.
 
     Raises MixedUpScoresheetExceptionError if that doesn't hold. Moves sharing
-    a move and direction are deduplicated before summing.
+    a move and direction are deduplicated before summing, except timed moves,
+    which score each instance and count the best two.
     """
     return _score_judge_run(
         scored_moves=scored_moves,
         scored_bonuses=scored_bonuses,
         available_moves_by_id={m.id: m for m in available_moves},
         bonus_scores_by_id={b.id: b.score for b in available_bonuses},
+        mystery_multiplier=mystery_multiplier,
     )
 
 
@@ -107,6 +131,7 @@ def _score_judge_run(
     scored_bonuses: list[PydanticScoredBonusesResponse],
     available_moves_by_id: dict[UUID, AvailableMoves],
     bonus_scores_by_id: dict[UUID, int],
+    mystery_multiplier: float = 1.0,
 ) -> AthleteScoreInfo:
     validate_all_moves_from_same_judge_run_athlete(scored_moves=scored_moves)
     bonuses_by_move_id: dict[UUID, list[PydanticScoredBonusesResponse]] = defaultdict(
@@ -115,12 +140,34 @@ def _score_judge_run(
     for bonus in scored_bonuses:
         bonuses_by_move_id[bonus.move_id].append(bonus)
     ids_by_move_and_direction: dict[tuple[UUID, str], list[UUID]] = defaultdict(list)
+    seconds_by_scored_move_id: dict[UUID, int] = {}
     for move in scored_moves:
-        ids_by_move_and_direction[move.move_id, move.direction].append(move.id)
+        direction = (
+            TIMED_DIRECTION
+            if available_moves_by_id[move.move_id].direction == TIMED_DIRECTION
+            else move.direction
+        )
+        ids_by_move_and_direction[move.move_id, direction].append(move.id)
+        seconds_by_scored_move_id[move.id] = move.seconds or 0
 
     move_totals: list[int] = []
     for (move_id, direction), same_move_ids in ids_by_move_and_direction.items():
         move_data = available_moves_by_id[move_id]
+        if move_data.direction == TIMED_DIRECTION:
+            instance_totals = sorted(
+                (
+                    seconds_by_scored_move_id[instance_id] * move_data.fl_score
+                    + calculate_bonus_total(
+                        move_ids=[instance_id],
+                        bonuses_by_move_id=bonuses_by_move_id,
+                        bonus_scores_by_id=bonus_scores_by_id,
+                    )
+                    for instance_id in same_move_ids
+                ),
+                reverse=True,
+            )
+            move_totals.extend(instance_totals[:TIMED_INSTANCES_COUNTED])
+            continue
         move_score = (
             move_data.fl_score if direction in ("F", "L", "S") else move_data.rb_score
         )
@@ -134,7 +181,7 @@ def _score_judge_run(
         )
 
     return AthleteScoreInfo(
-        score=sum(move_totals),
+        score=round(sum(move_totals) * mystery_multiplier, 2),
         highest_scoring_move=max([*move_totals, 0]),
     )
 
@@ -176,6 +223,7 @@ class JudgeMoves(BaseModel):
     judge_id: str
     scored_moves: list[PydanticScoredMovesResponse]
     scored_bonuses: list[PydanticScoredBonusesResponse]
+    mystery_multiplier: float = 1.0
 
 
 class RunMoves(BaseModel):
@@ -195,6 +243,7 @@ class AthleteMovesWithJudgeInfo(AthleteMoves):
 class JudgeScores(BaseModel):
     judge_id: str
     score_info: AthleteScoreInfo
+    mystery_multiplier: float = 1.0
 
 
 class RunScores(BaseModel):
@@ -227,7 +276,9 @@ def organise_moves_by_athlete_run_judge(
     moves: list[PydanticScoredMovesResponse],
     bonuses: list[PydanticScoredBonusesResponse],
     number_of_runs: int | None = None,
+    multipliers: dict[tuple[UUID, int, str], float] | None = None,
 ) -> list[AthleteMoves]:
+    """``multipliers`` is keyed by (athlete_id, run_number, judge_id)."""
     resp: list[AthleteMoves] = []
 
     moves_by_athlete_run_judge: dict[
@@ -264,6 +315,9 @@ def organise_moves_by_athlete_run_judge(
                         judge_id=judge,
                         scored_moves=this_judge_moves,
                         scored_bonuses=[b for _, b in this_judge_bonuses],
+                        mystery_multiplier=(multipliers or {}).get(
+                            (athlete, run, judge), 1.0
+                        ),
                     )
                 )
             run_moves_list.append(RunMoves(run=run, judge_moves=judge_moves_list))
@@ -336,7 +390,9 @@ def _score_run(
                 scored_bonuses=judge.scored_bonuses,
                 available_moves_by_id=available_moves_by_id,
                 bonus_scores_by_id=bonus_scores_by_id,
+                mystery_multiplier=judge.mystery_multiplier,
             ),
+            mystery_multiplier=judge.mystery_multiplier,
         )
         for judge in run.judge_moves
     ]

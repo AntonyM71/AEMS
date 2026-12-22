@@ -153,6 +153,7 @@ describe("HeatSelector", () => {
 				selectedRun: 1,
 				scoredMoves: [],
 				scoredBonuses: [],
+				mysteryMultiplier: 1,
 				currentMove: "",
 				userRole: ""
 			}
