@@ -182,11 +182,8 @@ describe("PhaseScoreTable", () => {
 		expect(props.rows).toHaveLength(0)
 	})
 
-	it("should handle PDF download", async () => {
-		const mockWindow = { location: { href: "" } }
-		window.open = jest.fn().mockReturnValue(mockWindow)
-		const createObjectURL = jest.fn().mockReturnValue("mock-url")
-		URL.createObjectURL = createObjectURL
+	it("opens the phase PDF in a new tab", async () => {
+		window.open = jest.fn()
 
 		store.dispatch({
 			type: "competitions/setSelectedPhase",
@@ -195,16 +192,12 @@ describe("PhaseScoreTable", () => {
 
 		renderWithProviders(<PhaseScoreTable />, { store })
 
-		// Wait for download button to appear
-		const downloadButton = await screen.findByTestId("download-pdf-button")
 		const user = userEvent.setup()
-		await user.click(downloadButton)
+		await user.click(await screen.findByTestId("download-pdf-button"))
 
-		// Verify PDF download
-		await waitFor(() => {
-			expect(createObjectURL).toHaveBeenCalled()
-		})
-		expect(window.open).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
+		expect(window.open).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/phase_pdf\/1$/),
+			"_blank"
+		)
 	})
 })
