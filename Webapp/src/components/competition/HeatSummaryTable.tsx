@@ -86,7 +86,6 @@ export const HeatSummaryTable = ({
 									<Button
 										variant="contained"
 										color="info"
-
 										onClick={() =>
 											downloadHeatResultsPDF(selectedHeat)
 										}
@@ -97,7 +96,6 @@ export const HeatSummaryTable = ({
 									<Button
 										variant="contained"
 										color="info"
-
 										onClick={() =>
 											downloadHeatSummaryPDF([
 												selectedHeat

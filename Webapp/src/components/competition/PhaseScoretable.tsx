@@ -80,7 +80,6 @@ export const PhaseScoreTable = () => {
 									variant="contained"
 									color="info"
 									data-testid="download-pdf-button"
-
 									onClick={downloadFile}
 								>
 									Create PDF
