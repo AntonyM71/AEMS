@@ -244,5 +244,27 @@ describe("ScoredMove", () => {
 				).toEqual(["huge-id"])
 			)
 		})
+
+		it("keeps Air when Huge is removed", async () => {
+			const scoredBoth: scoredBonusType[] = [
+				{ id: "sb-air", moveId: "scored-move-1", bonusId: "air-id" },
+				{ id: "sb-huge", moveId: "scored-move-1", bonusId: "huge-id" }
+			]
+			const { store } = renderWithProviders(
+				<ScoredMove
+					scoredMove={mockScoredMove}
+					scoredMovesList={mockScoredMovesList}
+					scoredBonuses={scoredBoth}
+					availableMoves={mockAvailableMoves}
+					availableBonuses={bonuses(30)}
+				/>
+			)
+			await tapHuge()
+			await waitFor(() =>
+				expect(
+					store.getState().score.scoredBonuses.map((b) => b.bonusId)
+				).toEqual(["air-id"])
+			)
+		})
 	})
 })
