@@ -117,9 +117,12 @@ test.describe("Competition logo and head judge signature", () => {
 		await pdfAccordion
 			.getByRole("checkbox", { name: "Signed by head judge" })
 			.check()
-		const pdfRequest = page.waitForRequest((sent) =>
-			sent.url().includes(`phase_pdf/${phaseId}`)
-		)
+		// The button opens the PDF in a new tab, so listen on the context.
+		const pdfRequest = page
+			.context()
+			.waitForEvent("request", (sent) =>
+				sent.url().includes(`phase_pdf/${phaseId}`)
+			)
 		await pdfAccordion.getByTestId("download-pdf-button").click()
 		expect(new URL((await pdfRequest).url()).searchParams.get("signed")).toBe(
 			"true"
