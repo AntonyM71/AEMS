@@ -19,7 +19,7 @@ export interface OverlayControlState {
 	towerClimb: boolean
 	// When true, displays take competition, heat, athlete and run from the
 	// chief judge's position instead of the selections below.
-	followHeadJudge: boolean
+	followChiefJudge: boolean
 	// data
 	selectedCompetition: string
 	selectedEvent: string
@@ -44,7 +44,7 @@ export const defaultOverlayControllerState: OverlayControlState = {
 	towerPlacesThrough: null,
 	towerQualifierRows: null,
 	towerClimb: true,
-	followHeadJudge: false,
+	followChiefJudge: false,
 	selectedCompetition: "",
 	selectedEvent: "",
 	selectedPhase: "",
@@ -53,7 +53,7 @@ export const defaultOverlayControllerState: OverlayControlState = {
 	selectedRun: 0
 }
 
-export interface HeadJudgePosition {
+export interface ChiefJudgePosition {
 	competitionId: string
 	heatId: string
 	athlete: AthleteInfo

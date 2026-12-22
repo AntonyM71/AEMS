@@ -127,7 +127,7 @@ test("a deployed AEMS server runs a competition end to end", async ({
 
 	const scribe1 = await openRole("scribe 1", "scribe-button-1")
 	const scribe2 = await openRole("scribe 2", "scribe-button-2")
-	const headJudge = await openRole("chief judge", "head-judge-button")
+	const chiefJudge = await openRole("chief judge", "chief-judge-button")
 	const shownName = await scribe1
 		.getByTestId("display-paddler-name")
 		.innerText()
@@ -159,14 +159,14 @@ test("a deployed AEMS server runs a competition end to end", async ({
 			.find((s) => s.athlete_id === athlete.athlete_id)!
 			.run_scores.find((r) => r.run_number === 0)!.mean_run_score
 		expect(runMean).toBeGreaterThan(0)
-		await expect(headJudge.getByTestId("final-score-value")).toHaveText(
+		await expect(chiefJudge.getByTestId("final-score-value")).toHaveText(
 			runMean.toFixed(2),
 			{ timeout: 10000 }
 		)
 	})
 
 	await test.step("locking a run reaches every scribe live and blocks scoring", async () => {
-		await headJudge.getByTestId("lock-run-button").click()
+		await chiefJudge.getByTestId("lock-run-button").click()
 		await Promise.all(
 			[scribe1, scribe2].map(async (scribe) => {
 				await expect(
@@ -177,7 +177,7 @@ test("a deployed AEMS server runs a competition end to end", async ({
 				).toBeDisabled()
 			})
 		)
-		await headJudge.getByTestId("lock-run-button").click()
+		await chiefJudge.getByTestId("lock-run-button").click()
 		await expect(scribe1.getByLabel("button1").first()).toBeEnabled({
 			timeout: 10000
 		})

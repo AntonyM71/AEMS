@@ -26,7 +26,7 @@ import {
 } from "../Cards/LeaderboardTower"
 import Overlay from "../overlay"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 jest.mock(
 	"next/dynamic",
 	() =>

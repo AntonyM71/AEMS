@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react"
-import HeadJudge from "../pages/HeadJudge"
+import ChiefJudge from "../pages/ChiefJudge"
 import { renderWithProviders } from "../testUtils"
 
-jest.mock("../components/roles/headJudge/WebSocketConnections", () => {
+jest.mock("../components/roles/chiefJudge/WebSocketConnections", () => {
 	const createSocket = () => ({
 		on: jest.fn(),
 		off: jest.fn(),
@@ -19,9 +19,9 @@ jest.mock("../components/roles/headJudge/WebSocketConnections", () => {
 	}
 })
 
-describe("HeadJudge Page", () => {
+describe("ChiefJudge Page", () => {
 	it("renders chief judge component", async () => {
-		renderWithProviders(<HeadJudge />)
+		renderWithProviders(<ChiefJudge />)
 
 		expect(
 			await screen.findByTestId("loading-skeleton")

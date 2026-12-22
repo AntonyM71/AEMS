@@ -5,12 +5,12 @@ import { server } from "../../../../mocks/server"
 import { socketHub } from "../../../../mocks/socketHub"
 import { competitionInitialState } from "../../../../redux/atoms/competitions"
 import { renderWithProviders } from "../../../../testUtils"
-import { HeadJudgeMismatchBanner } from "../HeadJudgeMismatchBanner"
+import { ChiefJudgeMismatchBanner } from "../ChiefJudgeMismatchBanner"
 import Scribe from "../Scribe"
 
-jest.mock("../../headJudge/WebSocketConnections")
+jest.mock("../../chiefJudge/WebSocketConnections")
 
-const headJudgeAthlete = {
+const chiefJudgeAthlete = {
 	id: "athlete-1",
 	first_name: "John",
 	last_name: "Smith",
@@ -18,12 +18,12 @@ const headJudgeAthlete = {
 	scoresheet: "sheet-1"
 }
 
-const headJudgeMoves = (
+const chiefJudgeMoves = (
 	position: { heatId: string; runNumber: number },
-	athlete = headJudgeAthlete
+	athlete = chiefJudgeAthlete
 ) =>
 	act(() => {
-		socketHub.emit("head_judge_selection", "head_judge_selection", {
+		socketHub.emit("chief_judge_selection", "chief_judge_selection", {
 			competitionId: "comp-1",
 			athlete,
 			...position
@@ -38,7 +38,7 @@ const renderScribe = () => {
 	})
 
 	return waitFor(() =>
-		expect(socketHub.openCount("head_judge_selection")).toBeGreaterThan(0)
+		expect(socketHub.openCount("chief_judge_selection")).toBeGreaterThan(0)
 	).then(() => view)
 }
 
@@ -69,10 +69,10 @@ describe("Scribe chief judge mismatch banner", () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
-		headJudgeMoves({ heatId: "heat-1", runNumber: 0 })
+		chiefJudgeMoves({ heatId: "heat-1", runNumber: 0 })
 
 		expect(
-			screen.queryByTestId("head-judge-mismatch-banner")
+			screen.queryByTestId("chief-judge-mismatch-banner")
 		).not.toBeInTheDocument()
 	})
 
@@ -80,9 +80,9 @@ describe("Scribe chief judge mismatch banner", () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
-		headJudgeMoves({ heatId: "heat-1", runNumber: 1 })
+		chiefJudgeMoves({ heatId: "heat-1", runNumber: 1 })
 
-		const banner = await screen.findByTestId("head-judge-mismatch-banner")
+		const banner = await screen.findByTestId("chief-judge-mismatch-banner")
 		expect(banner).toHaveTextContent("Chief judge is on John Smith, run 2")
 		expect(banner).toHaveTextContent("You are scoring John Smith, run 1")
 
@@ -92,7 +92,7 @@ describe("Scribe chief judge mismatch banner", () => {
 
 		await waitFor(() =>
 			expect(
-				screen.queryByTestId("head-judge-mismatch-banner")
+				screen.queryByTestId("chief-judge-mismatch-banner")
 			).not.toBeInTheDocument()
 		)
 	})
@@ -101,7 +101,7 @@ describe("Scribe chief judge mismatch banner", () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
-		headJudgeMoves({ heatId: "heat-2", runNumber: 0 })
+		chiefJudgeMoves({ heatId: "heat-2", runNumber: 0 })
 
 		expect(
 			await screen.findByText("Chief judge is scoring a different heat")
@@ -127,9 +127,9 @@ describe("Scribe chief judge mismatch banner", () => {
 			)
 		)
 
-		headJudgeMoves({ heatId: "heat-1", runNumber: 0 })
+		chiefJudgeMoves({ heatId: "heat-1", runNumber: 0 })
 
-		const banner = await screen.findByTestId("head-judge-mismatch-banner")
+		const banner = await screen.findByTestId("chief-judge-mismatch-banner")
 		expect(banner).toHaveTextContent("Chief judge is on John Smith, run 1")
 		expect(banner).toHaveTextContent("You are scoring Alex Smith, run 1")
 
@@ -143,7 +143,7 @@ describe("Scribe chief judge mismatch banner", () => {
 			)
 		)
 		expect(
-			screen.queryByTestId("head-judge-mismatch-banner")
+			screen.queryByTestId("chief-judge-mismatch-banner")
 		).not.toBeInTheDocument()
 	})
 
@@ -151,7 +151,7 @@ describe("Scribe chief judge mismatch banner", () => {
 		const { store } = await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
-		headJudgeMoves({ heatId: "heat-2", runNumber: 0 })
+		chiefJudgeMoves({ heatId: "heat-2", runNumber: 0 })
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Switch heat" })
 		)
@@ -190,7 +190,7 @@ describe("Scribe chief judge mismatch banner", () => {
 			)
 		)
 
-		headJudgeMoves({ heatId: "heat-2", runNumber: 0 })
+		chiefJudgeMoves({ heatId: "heat-2", runNumber: 0 })
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Switch heat" })
 		)
@@ -201,7 +201,7 @@ describe("Scribe chief judge mismatch banner", () => {
 			)
 		)
 		expect(
-			screen.queryByTestId("head-judge-mismatch-banner")
+			screen.queryByTestId("chief-judge-mismatch-banner")
 		).not.toBeInTheDocument()
 	})
 
@@ -209,19 +209,19 @@ describe("Scribe chief judge mismatch banner", () => {
 		await renderScribe()
 		await screen.findByTestId("scored-move-list")
 
-		headJudgeMoves(
+		chiefJudgeMoves(
 			{ heatId: "heat-1", runNumber: 1 },
-			{ ...headJudgeAthlete, id: "not-in-heat" }
+			{ ...chiefJudgeAthlete, id: "not-in-heat" }
 		)
 
-		await screen.findByTestId("head-judge-mismatch-banner")
+		await screen.findByTestId("chief-judge-mismatch-banner")
 		expect(
 			screen.getByRole("button", { name: "Go to chief judge's run" })
 		).toBeDisabled()
 	})
 
 	it("shows the chief judge's position when the scribe's paddler index is out of range", async () => {
-		renderWithProviders(<HeadJudgeMismatchBanner />, {
+		renderWithProviders(<ChiefJudgeMismatchBanner />, {
 			preloadedState: {
 				competitions: {
 					...competitionInitialState,
@@ -231,14 +231,14 @@ describe("Scribe chief judge mismatch banner", () => {
 			}
 		})
 		await waitFor(() =>
-			expect(socketHub.openCount("head_judge_selection")).toBeGreaterThan(
-				0
-			)
+			expect(
+				socketHub.openCount("chief_judge_selection")
+			).toBeGreaterThan(0)
 		)
 
-		headJudgeMoves({ heatId: "heat-1", runNumber: 0 })
+		chiefJudgeMoves({ heatId: "heat-1", runNumber: 0 })
 
-		const banner = await screen.findByTestId("head-judge-mismatch-banner")
+		const banner = await screen.findByTestId("chief-judge-mismatch-banner")
 		expect(banner).toHaveTextContent("Chief judge is on John Smith, run 1")
 		expect(banner).not.toHaveTextContent("You are scoring")
 	})

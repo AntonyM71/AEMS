@@ -25,7 +25,7 @@ import {
 	useBroadcastControlRequestStreamQuery,
 	useBroadcastControlStreamQuery,
 	useEmitBroadcastControlMutation,
-	useHeadJudgePositionStreamQuery
+	useChiefJudgePositionStreamQuery
 } from "../../redux/services/streamingApi"
 import CompetitionSelector from "../competition/CompetitionSelector"
 import EventSelector from "../competition/EventSelector"
@@ -33,7 +33,7 @@ import HeatsSelector from "../competition/HeatSelector"
 import PhaseSelector from "../competition/PhaseSelector"
 import {
 	defaultOverlayControllerState,
-	HeadJudgePosition,
+	ChiefJudgePosition,
 	OverlayControlState
 } from "../Interfaces"
 import { AthleteInfo } from "../roles/scribe/InfoBar"
@@ -41,7 +41,7 @@ import { PaddlerSelector } from "../roles/scribe/InfoBar/PaddlerSelector"
 import { RunSelector } from "../roles/scribe/InfoBar/Runselector"
 import { TowerSettings } from "./TowerSettings"
 
-const describeFollowedPosition = (position?: HeadJudgePosition | null) => {
+const describeFollowedPosition = (position?: ChiefJudgePosition | null) => {
 	if (!position) {
 		return "Waiting for chief judge."
 	}
@@ -145,15 +145,15 @@ const OverlayController: React.FC = () => {
 	// connection. The emitBroadcastControl mutation reuses this socket.
 	useBroadcastControlStreamQuery()
 	const { data: stateRequestCount } = useBroadcastControlRequestStreamQuery()
-	const { followHeadJudge } = overlayControlState
-	const { data: headJudgePosition } = useHeadJudgePositionStreamQuery(
+	const { followChiefJudge } = overlayControlState
+	const { data: chiefJudgePosition } = useChiefJudgePositionStreamQuery(
 		undefined,
-		{ skip: !followHeadJudge }
+		{ skip: !followChiefJudge }
 	)
 	const heatHasNoAthletes = athleteData?.length === 0
 	const displayedHeat =
-		followHeadJudge && headJudgePosition
-			? headJudgePosition.heatId
+		followChiefJudge && chiefJudgePosition
+			? chiefJudgePosition.heatId
 			: overlayControlState.selectedHeat
 	const toggleKey = (key: keyof OverlayControlState) => {
 		setOverlayControlState((prevState) => ({
@@ -174,7 +174,7 @@ const OverlayController: React.FC = () => {
 		void emitBroadcastControl(overlayControlState)
 	}, [overlayControlState, stateRequestCount, emitBroadcastControl])
 
-	const followed = followHeadJudge
+	const followed = followChiefJudge
 		? {
 				inert: true,
 				"data-testid": "followed-picker",
@@ -204,23 +204,23 @@ const OverlayController: React.FC = () => {
 					gap: 2
 				}}
 			>
-				{followHeadJudge && (
+				{followChiefJudge && (
 					<Alert severity="info" sx={{ flex: "1 1 400px" }}>
 						Competition, heat, paddler and run are disabled: the
 						displays are following the chief judge.{" "}
-						{describeFollowedPosition(headJudgePosition)}
+						{describeFollowedPosition(chiefJudgePosition)}
 					</Alert>
 				)}
 				<ToggleButtonGroup
 					exclusive
 					color="primary"
 					sx={{ ml: "auto" }}
-					value={followHeadJudge ? "follow" : "manual"}
+					value={followChiefJudge ? "follow" : "manual"}
 					onChange={(_, mode: string | null) => {
 						if (mode) {
 							setOverlayControlState((prevState) => ({
 								...prevState,
-								followHeadJudge: mode === "follow"
+								followChiefJudge: mode === "follow"
 							}))
 						}
 					}}
@@ -246,7 +246,7 @@ const OverlayController: React.FC = () => {
 						<HeatsSelector />
 					</Grid>
 				</Grid>
-				{!followHeadJudge && heatHasNoAthletes && (
+				{!followChiefJudge && heatHasNoAthletes && (
 					<Alert severity="warning">
 						This heat has no athletes. Add athletes to the heat or
 						select a different heat to use athlete overlays.

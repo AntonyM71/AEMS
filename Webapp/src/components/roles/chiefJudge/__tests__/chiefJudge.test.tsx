@@ -18,7 +18,7 @@ import {
 	updateRun
 } from "../../../../redux/atoms/scoring"
 import { aemsApi } from "../../../../redux/services/aemsApi"
-import HeadJudge from "../headJudge"
+import ChiefJudge from "../chiefJudge"
 import { renderWithProviders } from "../../../../testUtils"
 
 jest.mock("../WebSocketConnections")
@@ -141,17 +141,17 @@ const currentScores = (
 const emitCurrentScores = (payload: ReturnType<typeof currentScores>) =>
 	socketHub.emit("current_scores", "current_scores", payload)
 
-const renderLiveHeadJudge = async () => {
-	renderWithProviders(<HeadJudge />, {
+const renderLiveChiefJudge = async () => {
+	renderWithProviders(<ChiefJudge />, {
 		store: makeStore(competitionsWithHeat)
 	})
-	await screen.findByTestId("head-judge-page")
+	await screen.findByTestId("chief-judge-page")
 	await waitFor(() =>
 		expect(socketHub.openCount("current_scores")).toBeGreaterThan(0)
 	)
 }
 
-describe("HeadJudge", () => {
+describe("ChiefJudge", () => {
 	// The lock-run button is gated on this build-time flag. Scope it to this
 	// file — process.env is shared across a Jest worker with no auto-reset.
 	const originalShowLockRun = process.env.NEXT_PUBLIC_SHOW_LOCK_RUN
@@ -176,24 +176,24 @@ describe("HeadJudge", () => {
 	})
 
 	it("should render selector display when no heat is selected", async () => {
-		renderWithProviders(<HeadJudge />, { store })
+		renderWithProviders(<ChiefJudge />, { store })
 
 		// Should show loading skeleton first
 		expect(screen.getByTestId("loading-skeleton")).toBeInTheDocument()
 
 		// Should show selector display after loading
-		expect(screen.queryByTestId("head-judge-page")).not.toBeInTheDocument()
+		expect(screen.queryByTestId("chief-judge-page")).not.toBeInTheDocument()
 		await screen.findByText("Select Competition")
 	})
 
 	it("shows DNS once the server reports the run did not start", async () => {
 		runStatusResponse({ did_not_start: true })
 
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 
 		await waitFor(() =>
 			expect(screen.getByTestId("final-score-value")).toHaveTextContent(
@@ -206,11 +206,11 @@ describe("HeadJudge", () => {
 	it("refuses to set DNS while the run is locked", async () => {
 		runStatusResponse({ locked: true })
 
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 		await waitFor(() =>
 			expect(screen.getByTestId("dns-button")).toHaveTextContent(
 				"SET DNS"
@@ -235,7 +235,7 @@ describe("HeadJudge", () => {
 	it("shows the mean of the judges' scores and keeps each judge's moves separate", async () => {
 		serveCartwheelHeat()
 
-		await renderLiveHeadJudge()
+		await renderLiveChiefJudge()
 
 		// Judge 1 scores a front-left move worth 10; judge 2 has nothing.
 		act(() => emitCurrentScores(currentScores(1, "L")))
@@ -265,7 +265,7 @@ describe("HeadJudge", () => {
 
 	it("shows each judge's recorded depth beside their multiplied total", async () => {
 		serveCartwheelHeat({ squirt: true })
-		await renderLiveHeadJudge()
+		await renderLiveChiefJudge()
 
 		// Judge 1 scores a move worth 10 at depth 1.4; judge 2 one worth 20 at 1.8.
 		act(() => {
@@ -296,7 +296,7 @@ describe("HeadJudge", () => {
 			)
 		)
 
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
@@ -313,7 +313,7 @@ describe("HeadJudge", () => {
 		serveCartwheelHeat({ squirt: true, numberOfJudges: 1 })
 		const send = (depths: Record<string, number>) =>
 			act(() => emitCurrentScores(currentScores(1, "L", depths)))
-		await renderLiveHeadJudge()
+		await renderLiveChiefJudge()
 
 		send({ 1: 1.6 })
 		expect(await screen.findByText("10 × 1.6")).toBeInTheDocument()
@@ -356,8 +356,8 @@ describe("HeadJudge", () => {
 		}
 
 		renderWithProviders(
-			<Profiler id="head-judge" onRender={countCommit}>
-				<HeadJudge />
+			<Profiler id="chief-judge" onRender={countCommit}>
+				<ChiefJudge />
 			</Profiler>,
 			{ store: makeStore(competitionsWithHeat) }
 		)
@@ -374,11 +374,11 @@ describe("HeadJudge", () => {
 	})
 
 	it("only shows the run locked once the server confirms it, not on click", async () => {
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 		await waitFor(() =>
 			expect(screen.getByTestId("lock-run-button")).toHaveTextContent(
 				"Lock Run"
@@ -430,7 +430,7 @@ describe("HeadJudge", () => {
 	})
 
 	it("should show loading skeleton before showing the page", async () => {
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
@@ -438,7 +438,7 @@ describe("HeadJudge", () => {
 		expect(screen.getByTestId("loading-skeleton")).toBeInTheDocument()
 
 		// Then verify it's replaced by the page content
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 		await waitFor(() => {
 			expect(
 				screen.queryByTestId("loading-skeleton")
@@ -447,12 +447,12 @@ describe("HeadJudge", () => {
 	})
 
 	it("should show initial score as 0.00 when heat is selected", async () => {
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
 		// Wait for loading to finish
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 
 		// Check that final score shows 0.00
 		const finalScore = screen.getByTestId("final-score-value")
@@ -460,12 +460,12 @@ describe("HeadJudge", () => {
 	})
 
 	it("should show all controls when heat is selected", async () => {
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
 		// Wait for loading to finish
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 
 		// Check for main controls
 		expect(screen.getByTestId("final-score")).toBeInTheDocument()
@@ -481,12 +481,12 @@ describe("HeadJudge", () => {
 		)
 	})
 	it("should show does not show lock and dns controls when changeRunStatus is false", async () => {
-		renderWithProviders(<HeadJudge changeRunStatus={false} />, {
+		renderWithProviders(<ChiefJudge changeRunStatus={false} />, {
 			store: makeStore(competitionsWithHeat)
 		})
 
 		// Wait for loading to finish
-		await screen.findByTestId("head-judge-page")
+		await screen.findByTestId("chief-judge-page")
 
 		// Check for main controls
 		expect(screen.getByTestId("final-score")).toBeInTheDocument()
@@ -497,7 +497,7 @@ describe("HeadJudge", () => {
 	})
 })
 
-describe("HeadJudge position publishing", () => {
+describe("ChiefJudge position publishing", () => {
 	const athleteRow = (id: string, lastName: string) => ({
 		athlete_heat_id: `ah-${id}`,
 		heat_id: "heat-1",
@@ -515,8 +515,8 @@ describe("HeadJudge position publishing", () => {
 
 	const positionsSent = () =>
 		socketHub
-			.emittedOn("head_judge_selection")
-			.filter(([event]) => event === "head_judge_selection")
+			.emittedOn("chief_judge_selection")
+			.filter(([event]) => event === "chief_judge_selection")
 			.map(([, position]) => position)
 
 	beforeEach(() => {
@@ -531,9 +531,9 @@ describe("HeadJudge position publishing", () => {
 		)
 	})
 
-	const mountHeadJudge = (changeRunStatus = true) => {
+	const mountChiefJudge = (changeRunStatus = true) => {
 		const store = makeStore(competitionsWithHeat)
-		renderWithProviders(<HeadJudge changeRunStatus={changeRunStatus} />, {
+		renderWithProviders(<ChiefJudge changeRunStatus={changeRunStatus} />, {
 			store
 		})
 
@@ -541,7 +541,7 @@ describe("HeadJudge position publishing", () => {
 	}
 
 	it("publishes the athlete's affiliation so displays can show it", async () => {
-		mountHeadJudge()
+		mountChiefJudge()
 
 		await waitFor(() =>
 			expect(positionsSent()).toContainEqual(
@@ -556,7 +556,7 @@ describe("HeadJudge position publishing", () => {
 	})
 
 	it("publishes the next paddler when the chief judge steps forward", async () => {
-		mountHeadJudge()
+		mountChiefJudge()
 		await waitFor(() =>
 			expect(positionsSent()).toContainEqual(
 				expect.objectContaining({
@@ -594,7 +594,7 @@ describe("HeadJudge position publishing", () => {
 				return HttpResponse.json([athleteRow("athlete-1", "Smith")])
 			})
 		)
-		const store = mountHeadJudge()
+		const store = mountChiefJudge()
 		await waitFor(() => expect(positionsSent().length).toBeGreaterThan(0))
 
 		act(() => {
@@ -618,7 +618,7 @@ describe("HeadJudge position publishing", () => {
 	})
 
 	it("publishes the new run, but nothing for a phase-only change", async () => {
-		const store = mountHeadJudge()
+		const store = mountChiefJudge()
 		await waitFor(() => expect(positionsSent().length).toBeGreaterThan(0))
 
 		act(() => {
@@ -640,19 +640,19 @@ describe("HeadJudge position publishing", () => {
 	})
 
 	it("re-sends its position when a display asks for it", async () => {
-		mountHeadJudge()
+		mountChiefJudge()
 		await waitFor(() =>
-			expect(socketHub.openCount("head_judge_selection")).toBeGreaterThan(
-				0
-			)
+			expect(
+				socketHub.openCount("chief_judge_selection")
+			).toBeGreaterThan(0)
 		)
 		await waitFor(() => expect(positionsSent().length).toBeGreaterThan(0))
 		const sentBeforeRequest = positionsSent().length
 
 		act(() => {
 			socketHub.emit(
-				"head_judge_selection",
-				"request_head_judge_selection"
+				"chief_judge_selection",
+				"request_chief_judge_selection"
 			)
 		})
 
@@ -667,12 +667,12 @@ describe("HeadJudge position publishing", () => {
 	})
 
 	it("re-sends its position when its own socket reconnects, in case a display's request was lost", async () => {
-		mountHeadJudge()
+		mountChiefJudge()
 		await waitFor(() => expect(positionsSent().length).toBeGreaterThan(0))
 		const sentBeforeReconnect = positionsSent().length
 
 		act(() => {
-			socketHub.emit("head_judge_selection", "connect")
+			socketHub.emit("chief_judge_selection", "connect")
 		})
 
 		await waitFor(() =>
@@ -681,10 +681,10 @@ describe("HeadJudge position publishing", () => {
 	})
 
 	it("publishes nothing from the read-only commentator view", async () => {
-		mountHeadJudge(false)
-		await screen.findByTestId("head-judge-page")
+		mountChiefJudge(false)
+		await screen.findByTestId("chief-judge-page")
 		await screen.findByText("SMITH")
 
-		expect(socketHub.openCount("head_judge_selection")).toBe(0)
+		expect(socketHub.openCount("chief_judge_selection")).toBe(0)
 	})
 })

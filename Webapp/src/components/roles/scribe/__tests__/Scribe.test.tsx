@@ -9,7 +9,7 @@ import { scoringInitialState } from "../../../../redux/atoms/scoring"
 import { renderWithProviders } from "../../../../testUtils"
 import Scribe from "../Scribe"
 
-jest.mock("../../headJudge/WebSocketConnections")
+jest.mock("../../chiefJudge/WebSocketConnections")
 
 const move = {
 	id: "test-move-1",

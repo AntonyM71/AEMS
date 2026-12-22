@@ -6,7 +6,7 @@ import {
 	useGetOneByPrimaryKeyHeatIdGetQuery
 } from "../../../redux/services/aemsApi"
 import { OverlayControlState } from "../../Interfaces"
-import { FinalScoreLogic } from "../../roles/headJudge/FinalScore"
+import { FinalScoreLogic } from "../../roles/chiefJudge/FinalScore"
 import FullscreenPixiOverlay from "../FullscreenPixiOverlay"
 import { dataFontFamily } from "../../../fonts"
 import { runCornerRight } from "../overlayTheme"

@@ -47,7 +47,7 @@ import { FinalScore } from "./FinalScore"
 import { JudgeCard } from "./JudgeCard"
 import LiveTimer from "./LiveTimer"
 import { RunStatus } from "./RunStatus"
-import usePublishHeadJudgePosition from "./usePublishHeadJudgePosition"
+import usePublishChiefJudgePosition from "./usePublishChiefJudgePosition"
 
 const PAPER_MODAL_SX = {
 	position: "absolute",
@@ -213,16 +213,16 @@ const useRunStatus = (
 		{ skip: !heatId || !athleteId }
 	).data
 
-const useHeadJudgePublishing = (
-	isHeadJudge: boolean,
+const useChiefJudgePublishing = (
+	isChiefJudge: boolean,
 	selectedAthlete: AthleteInfo | undefined
 ) => {
 	const selectedHeat = useSelector(getSelectedHeat)
 	const selectedCompetition = useSelector(getSelectedCompetition)
 	const selectedRun = useSelector(getSelectedRun)
-	const headJudgePosition = useMemo(
+	const chiefJudgePosition = useMemo(
 		() =>
-			isHeadJudge && selectedHeat && selectedAthlete
+			isChiefJudge && selectedHeat && selectedAthlete
 				? {
 						competitionId: selectedCompetition,
 						heatId: selectedHeat,
@@ -231,14 +231,14 @@ const useHeadJudgePublishing = (
 				  }
 				: undefined,
 		[
-			isHeadJudge,
+			isChiefJudge,
 			selectedCompetition,
 			selectedHeat,
 			selectedAthlete,
 			selectedRun
 		]
 	)
-	usePublishHeadJudgePosition(headJudgePosition)
+	usePublishChiefJudgePosition(chiefJudgePosition)
 }
 
 const NO_MOVES: movesType[] = []
@@ -257,7 +257,7 @@ const useAvailableScoringItems = (scoresheet: string | undefined) => {
 	}
 }
 
-const useHeadJudgeHeatData = () => {
+const useChiefJudgeHeatData = () => {
 	const selectedHeat = useSelector(getSelectedHeat)
 	const currentPaddlerIndex = useSelector(getCurrentPaddlerIndex)
 	const selectedRun = useSelector(getSelectedRun)
@@ -393,11 +393,11 @@ export default ({
 		maxJudges,
 		availableMoves,
 		availableBonuses
-	} = useHeadJudgeHeatData()
+	} = useChiefJudgeHeatData()
 
 	// The commentator page reuses this screen read-only; only the real chief
 	// judge may publish, or displays following the chief judge would flip-flop.
-	useHeadJudgePublishing(changeRunStatus, selectedAthlete)
+	useChiefJudgePublishing(changeRunStatus, selectedAthlete)
 
 	const runStatus = useRunStatus(
 		selectedHeat,
@@ -442,7 +442,7 @@ export default ({
 		)
 
 	return (
-		<div data-testid="head-judge-page">
+		<div data-testid="chief-judge-page">
 			<PaperModal open={scoresOpen} onClose={() => setScoresOpen(false)}>
 				<HeatScoreTable defaultShowJudgeScores={true} />
 			</PaperModal>

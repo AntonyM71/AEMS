@@ -6,7 +6,7 @@ import { server } from "../../../mocks/server"
 import { defaultOverlayControllerState } from "../../Interfaces"
 import Arena from "../arena"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 const broadcast = (state: Partial<typeof defaultOverlayControllerState>) =>
 	act(() => {
@@ -187,25 +187,25 @@ describe("Arena", () => {
 	})
 
 	describe("following the chief judge", () => {
-		const headJudgeAthlete = {
+		const chiefJudgeAthlete = {
 			id: "athlete-2",
 			first_name: "Sam",
 			last_name: "Jones",
 			bib: "7",
 			scoresheet: "sheet-1"
 		}
-		const headJudgePosition = {
+		const chiefJudgePosition = {
 			competitionId: "comp-1",
 			heatId: "2",
-			athlete: headJudgeAthlete,
+			athlete: chiefJudgeAthlete,
 			runNumber: 1
 		}
 
-		const publishPosition = (position = headJudgePosition) =>
+		const publishPosition = (position = chiefJudgePosition) =>
 			act(() => {
 				socketHub.emit(
-					"head_judge_selection",
-					"head_judge_selection",
+					"chief_judge_selection",
+					"chief_judge_selection",
 					position
 				)
 			})
@@ -222,12 +222,12 @@ describe("Arena", () => {
 			broadcast({
 				selectedHeat: "1",
 				selectedAthlete,
-				followHeadJudge: true,
+				followChiefJudge: true,
 				...state
 			})
 			await waitFor(() =>
 				expect(
-					socketHub.openCount("head_judge_selection")
+					socketHub.openCount("chief_judge_selection")
 				).toBeGreaterThan(0)
 			)
 		}
@@ -251,11 +251,11 @@ describe("Arena", () => {
 			await renderFollowingArena()
 
 			act(() => {
-				socketHub.emit("head_judge_selection", "connect")
+				socketHub.emit("chief_judge_selection", "connect")
 			})
-			expect(socketHub.emittedOn("head_judge_selection")).toContainEqual([
-				"request_head_judge_selection"
-			])
+			expect(socketHub.emittedOn("chief_judge_selection")).toContainEqual(
+				["request_chief_judge_selection"]
+			)
 
 			publishPosition()
 			expect(await screen.findByText("JONES")).toBeInTheDocument()

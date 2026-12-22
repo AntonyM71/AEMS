@@ -1,20 +1,20 @@
 import { Socket } from "socket.io-client"
 import {
 	defaultOverlayControllerState,
-	HeadJudgePosition,
+	ChiefJudgePosition,
 	OverlayControlState
 } from "../../components/Interfaces"
 import {
 	RunStatus,
 	ScoredMovesAndBonusesWithMetadata
-} from "../../components/roles/headJudge/RunStatus"
+} from "../../components/roles/chiefJudge/RunStatus"
 import {
 	connectBroadcastControlSocket,
 	connectCurrentScoreStatusSocket,
-	connectHeadJudgeSelectionSocket,
+	connectChiefJudgeSelectionSocket,
 	connectTimerSocket,
 	connectWebRunStatusSocket
-} from "../../components/roles/headJudge/WebSocketConnections"
+} from "../../components/roles/chiefJudge/WebSocketConnections"
 import { ScoredMovesAndBonusesResponse } from "./aemsApi"
 import { emptySplitApi } from "./emptyApi"
 
@@ -24,11 +24,11 @@ import { emptySplitApi } from "./emptyApi"
 const emitSockets: {
 	run_status: Socket | null
 	broadcast_control: Socket | null
-	head_judge_selection: Socket | null
+	chief_judge_selection: Socket | null
 } = {
 	run_status: null,
 	broadcast_control: null,
-	head_judge_selection: null
+	chief_judge_selection: null
 }
 
 // Track all active run_status sockets so we can reuse any live connection and
@@ -118,7 +118,7 @@ const countRequests = async (
 		updateCachedData: (recipe: (draft: number) => number) => void
 		cacheEntryRemoved: Promise<void>
 	},
-	emitSocketKey?: "head_judge_selection"
+	emitSocketKey?: "chief_judge_selection"
 ): Promise<void> => {
 	const socket = connect()
 	if (emitSocketKey) {
@@ -392,32 +392,32 @@ export const streamingApi = emptySplitApi.injectEndpoints({
 				)
 		}),
 
-		headJudgeSelectionRequestStream: build.query<number, void>({
+		chiefJudgeSelectionRequestStream: build.query<number, void>({
 			queryFn: () => ({ data: 0 }),
 			keepUnusedDataFor: 0,
 			onCacheEntryAdded: (_, lifecycle) =>
 				countRequests(
-					connectHeadJudgeSelectionSocket,
-					"request_head_judge_selection",
+					connectChiefJudgeSelectionSocket,
+					"request_chief_judge_selection",
 					lifecycle,
-					"head_judge_selection"
+					"chief_judge_selection"
 				)
 		}),
 
-		headJudgePositionStream: build.query<HeadJudgePosition | null, void>({
+		chiefJudgePositionStream: build.query<ChiefJudgePosition | null, void>({
 			queryFn: () => ({ data: null }),
 			keepUnusedDataFor: 0,
 			async onCacheEntryAdded(
 				_,
 				{ updateCachedData, cacheEntryRemoved }
 			) {
-				const socket = connectHeadJudgeSelectionSocket()
+				const socket = connectChiefJudgeSelectionSocket()
 				socket.on("connect", () => {
-					socket.emit("request_head_judge_selection")
+					socket.emit("request_chief_judge_selection")
 				})
 				socket.on(
-					"head_judge_selection",
-					(position: HeadJudgePosition) => {
+					"chief_judge_selection",
+					(position: ChiefJudgePosition) => {
 						updateCachedData(() => position)
 					}
 				)
@@ -446,12 +446,12 @@ export const streamingApi = emptySplitApi.injectEndpoints({
 				)
 		}),
 
-		emitHeadJudgePosition: build.mutation<null, HeadJudgePosition>({
+		emitChiefJudgePosition: build.mutation<null, ChiefJudgePosition>({
 			queryFn: (position) =>
 				emitWithSocketReuse(
-					emitSockets.head_judge_selection,
-					connectHeadJudgeSelectionSocket,
-					"head_judge_selection",
+					emitSockets.chief_judge_selection,
+					connectChiefJudgeSelectionSocket,
+					"chief_judge_selection",
 					position
 				)
 		})
@@ -467,9 +467,9 @@ export const {
 	useAthleteMovesAndBonusesStreamQuery,
 	useBroadcastControlStreamQuery,
 	useBroadcastControlRequestStreamQuery,
-	useHeadJudgeSelectionRequestStreamQuery,
-	useHeadJudgePositionStreamQuery,
+	useChiefJudgeSelectionRequestStreamQuery,
+	useChiefJudgePositionStreamQuery,
 	useEmitRunStatusMutation,
 	useEmitBroadcastControlMutation,
-	useEmitHeadJudgePositionMutation
+	useEmitChiefJudgePositionMutation
 } = streamingApi

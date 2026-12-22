@@ -5,7 +5,7 @@ import { entrant, Entrant, run, servePhase } from "../../../mocks/towerPhase"
 import { renderWithProviders } from "../../../testUtils"
 import { useTowerStandings } from "../Cards/useTowerStandings"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 afterEach(() => socketHub.reset())
 

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { renderWithProviders } from "../../../testUtils"
 import LiveTimerArena from "../liveTimerArena"
 
-jest.mock("../../roles/headJudge/WebSocketConnections", () => ({
+jest.mock("../../roles/chiefJudge/WebSocketConnections", () => ({
 	connectTimerSocket: jest.fn(() => ({
 		on: jest.fn(),
 		off: jest.fn(),

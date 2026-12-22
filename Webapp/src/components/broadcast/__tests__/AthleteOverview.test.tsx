@@ -8,7 +8,7 @@ import { defaultOverlayControllerState } from "../../Interfaces"
 import { AthleteOverview } from "../Cards/AthleteOverview"
 import { lightTheme } from "../overlayTheme"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 const athlete = {
 	id: "athlete-1",

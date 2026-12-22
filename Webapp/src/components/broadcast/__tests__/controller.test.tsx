@@ -11,10 +11,10 @@ import {
 import { setupStore } from "../../../redux/store"
 import { renderWithProviders } from "../../../testUtils"
 import Arena from "../../arena/arena"
-import HeadJudge from "../../roles/headJudge/headJudge"
+import ChiefJudge from "../../roles/chiefJudge/chiefJudge"
 import OverlayController from "../controller"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 beforeEach(() => {
 	socketHub.reset()
@@ -427,7 +427,7 @@ describe("OverlayController", () => {
 	})
 
 	describe("Follow chief judge mode", () => {
-		const headJudgePosition = {
+		const chiefJudgePosition = {
 			competitionId: "comp-1",
 			heatId: "heat-9",
 			athlete: {
@@ -458,12 +458,12 @@ describe("OverlayController", () => {
 			return userEvent.setup({ delay: null })
 		}
 
-		it("switching to Follow emits followHeadJudge with the visibility flags unchanged", async () => {
+		it("switching to Follow emits followChiefJudge with the visibility flags unchanged", async () => {
 			const user = mountController()
 			await waitFor(() =>
 				expect(lastBroadcast()).toEqual(
 					expect.objectContaining({
-						followHeadJudge: false,
+						followChiefJudge: false,
 						showImageCard: true
 					})
 				)
@@ -476,7 +476,7 @@ describe("OverlayController", () => {
 			await waitFor(() =>
 				expect(lastBroadcast()).toEqual(
 					expect.objectContaining({
-						followHeadJudge: true,
+						followChiefJudge: true,
 						showImageCard: true,
 						showLiveRunScore: false
 					})
@@ -518,15 +518,15 @@ describe("OverlayController", () => {
 			)
 			await waitFor(() =>
 				expect(
-					socketHub.openCount("head_judge_selection")
+					socketHub.openCount("chief_judge_selection")
 				).toBeGreaterThan(0)
 			)
 
 			act(() => {
 				socketHub.emit(
-					"head_judge_selection",
-					"head_judge_selection",
-					headJudgePosition
+					"chief_judge_selection",
+					"chief_judge_selection",
+					chiefJudgePosition
 				)
 			})
 
@@ -559,7 +559,7 @@ describe("OverlayController", () => {
 			await waitFor(() =>
 				expect(lastBroadcast()).toEqual(
 					expect.objectContaining({
-						followHeadJudge: true,
+						followChiefJudge: true,
 						showHeatSummary: true
 					})
 				)
@@ -577,7 +577,7 @@ describe("OverlayController", () => {
 
 			await waitFor(() =>
 				expect(lastBroadcast()).toEqual(
-					expect.objectContaining({ followHeadJudge: false })
+					expect.objectContaining({ followChiefJudge: false })
 				)
 			)
 			expect(screen.queryAllByTestId("followed-picker")).toHaveLength(0)
@@ -598,7 +598,7 @@ describe("OverlayController", () => {
 				.filter(([event]) => event === "broadcast_control")
 		await waitFor(() =>
 			expect(broadcasts().at(-1)?.[1]).toEqual(
-				expect.objectContaining({ followHeadJudge: true })
+				expect.objectContaining({ followChiefJudge: true })
 			)
 		)
 		const sentBeforeRequest = broadcasts().length
@@ -611,7 +611,7 @@ describe("OverlayController", () => {
 			expect(broadcasts().length).toBeGreaterThan(sentBeforeRequest)
 		)
 		expect(broadcasts().at(-1)?.[1]).toEqual(
-			expect.objectContaining({ followHeadJudge: true })
+			expect.objectContaining({ followChiefJudge: true })
 		)
 	})
 
@@ -619,11 +619,11 @@ describe("OverlayController", () => {
 	// separate devices; the echoing hub stands in for the server relay.
 	it("a reloaded arena recovers Follow mode and shows the chief judge's athlete", async () => {
 		socketHub.enableEcho("broadcast_control")
-		socketHub.enableEcho("head_judge_selection")
+		socketHub.enableEcho("chief_judge_selection")
 		const user = userEvent.setup({ delay: null })
 
 		renderWithProviders(<OverlayController />)
-		renderWithProviders(<HeadJudge />, {
+		renderWithProviders(<ChiefJudge />, {
 			preloadedState: {
 				competitions: {
 					selectedCompetition: "comp-1",
@@ -634,11 +634,11 @@ describe("OverlayController", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Follow chief judge" })
 		)
-		await screen.findByTestId("head-judge-page")
-		// The controller and chief judge each hold a head_judge_selection
+		await screen.findByTestId("chief-judge-page")
+		// The controller and chief judge each hold a chief_judge_selection
 		// socket; wait for both so the arena's own socket is the next one.
 		await waitFor(() =>
-			expect(socketHub.openCount("head_judge_selection")).toBe(2)
+			expect(socketHub.openCount("chief_judge_selection")).toBe(2)
 		)
 
 		// The arena opens after the controller and chief judge have settled,
@@ -648,10 +648,10 @@ describe("OverlayController", () => {
 			socketHub.emit("broadcast_control", "connect")
 		})
 		await waitFor(() =>
-			expect(socketHub.openCount("head_judge_selection")).toBe(3)
+			expect(socketHub.openCount("chief_judge_selection")).toBe(3)
 		)
 		act(() => {
-			socketHub.emit("head_judge_selection", "connect")
+			socketHub.emit("chief_judge_selection", "connect")
 		})
 
 		// "SMITH" also appears on the chief judge's own paddler picker.

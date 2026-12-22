@@ -43,13 +43,13 @@ test("the arena follows the chief judge, including after a reload", async ({
 
 	const context = await browser.newContext()
 	try {
-		const [controller, headJudge, arena] = await Promise.all([
+		const [controller, chiefJudge, arena] = await Promise.all([
 			context.newPage(),
 			context.newPage(),
 			context.newPage()
 		])
 		await Promise.all(
-			[controller, headJudge, arena].map(proxyFrontendAPIToBackend)
+			[controller, chiefJudge, arena].map(proxyFrontendAPIToBackend)
 		)
 
 		await controller.goto("/Broadcast/Controller")
@@ -57,9 +57,9 @@ test("the arena follows the chief judge, including after a reload", async ({
 			.getByRole("button", { name: "Follow chief judge" })
 			.click()
 
-		await headJudge.goto("/HeadJudge")
-		await selectCompetitionAndHeat(headJudge, competitionName, heatName)
-		await expect(headJudge.getByTestId("head-judge-page")).toBeVisible({
+		await chiefJudge.goto("/ChiefJudge")
+		await selectCompetitionAndHeat(chiefJudge, competitionName, heatName)
+		await expect(chiefJudge.getByTestId("chief-judge-page")).toBeVisible({
 			timeout: 20000
 		})
 
@@ -67,9 +67,9 @@ test("the arena follows the chief judge, including after a reload", async ({
 
 		// Step the chief judge onto the second athlete, whichever position
 		// the heat lists it in.
-		const paddlerName = headJudge.getByTestId("display-paddler-name")
+		const paddlerName = chiefJudge.getByTestId("display-paddler-name")
 		if (!(await paddlerName.innerText()).includes(secondSurname.toUpperCase())) {
-			await headJudge.getByTestId("button-next-paddler").click()
+			await chiefJudge.getByTestId("button-next-paddler").click()
 		}
 		await expect(paddlerName).toContainText(secondSurname.toUpperCase())
 

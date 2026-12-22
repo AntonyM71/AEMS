@@ -13,52 +13,52 @@ import {
 	updatePaddlerAndRun
 } from "../../../redux/atoms/scoring"
 import { useGetHeatInfoGetHeatInfoHeatIdGetQuery } from "../../../redux/services/aemsApi"
-import { useHeadJudgePositionStreamQuery } from "../../../redux/services/streamingApi"
-import { HeadJudgePosition } from "../../Interfaces"
+import { useChiefJudgePositionStreamQuery } from "../../../redux/services/streamingApi"
+import { ChiefJudgePosition } from "../../Interfaces"
 
 interface Named {
 	first_name: string
 	last_name: string
 }
 
-const useJumpToHeadJudge = (
-	headJudge: HeadJudgePosition,
+const useJumpToChiefJudge = (
+	chiefJudge: ChiefJudgePosition,
 	isDifferentHeat: boolean
 ) => {
 	const dispatch = useDispatch()
-	const { currentData: headJudgeHeatAthletes } =
-		useGetHeatInfoGetHeatInfoHeatIdGetQuery({ heatId: headJudge.heatId })
-	const headJudgeAthleteIndex =
-		headJudgeHeatAthletes?.findIndex(
-			(a) => a.athlete_id === headJudge.athlete.id
+	const { currentData: chiefJudgeHeatAthletes } =
+		useGetHeatInfoGetHeatInfoHeatIdGetQuery({ heatId: chiefJudge.heatId })
+	const chiefJudgeAthleteIndex =
+		chiefJudgeHeatAthletes?.findIndex(
+			(a) => a.athlete_id === chiefJudge.athlete.id
 		) ?? -1
 
 	const jump = () => {
 		if (isDifferentHeat) {
-			dispatch(updateSelectedCompetition(headJudge.competitionId))
-			dispatch(updateSelectedHeat(headJudge.heatId))
+			dispatch(updateSelectedCompetition(chiefJudge.competitionId))
+			dispatch(updateSelectedHeat(chiefJudge.heatId))
 		}
 		dispatch(
 			updatePaddlerAndRun({
-				paddler: headJudgeAthleteIndex,
-				run: headJudge.runNumber
+				paddler: chiefJudgeAthleteIndex,
+				run: chiefJudge.runNumber
 			})
 		)
 	}
 
-	return { canJump: headJudgeAthleteIndex >= 0, jump }
+	return { canJump: chiefJudgeAthleteIndex >= 0, jump }
 }
 
 const fullName = (athlete: Named) =>
 	`${athlete.first_name} ${athlete.last_name}`
 
 const MismatchText = ({
-	headJudge,
+	chiefJudge,
 	isDifferentHeat,
 	myAthlete,
 	selectedRun
 }: {
-	headJudge: HeadJudgePosition
+	chiefJudge: ChiefJudgePosition
 	isDifferentHeat: boolean
 	myAthlete: Named | undefined
 	selectedRun: number
@@ -70,8 +70,8 @@ const MismatchText = ({
 	return (
 		<>
 			<AlertTitle>
-				{`Chief judge is on ${fullName(headJudge.athlete)}, run ${
-					headJudge.runNumber + 1
+				{`Chief judge is on ${fullName(chiefJudge.athlete)}, run ${
+					chiefJudge.runNumber + 1
 				}`}
 			</AlertTitle>
 			{myAthlete &&
@@ -82,7 +82,7 @@ const MismatchText = ({
 	)
 }
 
-const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
+const MismatchAlert = ({ chiefJudge }: { chiefJudge: ChiefJudgePosition }) => {
 	const selectedHeat = useSelector(getSelectedHeat)
 	const selectedRun = useSelector(getSelectedRun)
 	const currentPaddlerIndex = useSelector(getCurrentPaddlerIndex)
@@ -92,14 +92,14 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 		{ heatId: selectedHeat },
 		{ skip: !selectedHeat }
 	)
-	const isDifferentHeat = headJudge.heatId !== selectedHeat
-	const { canJump, jump } = useJumpToHeadJudge(headJudge, isDifferentHeat)
+	const isDifferentHeat = chiefJudge.heatId !== selectedHeat
+	const { canJump, jump } = useJumpToChiefJudge(chiefJudge, isDifferentHeat)
 
 	const myAthlete = athletes?.[currentPaddlerIndex]
 	const isMismatched =
 		isDifferentHeat ||
-		myAthlete?.athlete_id !== headJudge.athlete.id ||
-		selectedRun !== headJudge.runNumber
+		myAthlete?.athlete_id !== chiefJudge.athlete.id ||
+		selectedRun !== chiefJudge.runNumber
 
 	if (!athletes || !isMismatched) {
 		return null
@@ -109,7 +109,7 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 		<Alert
 			severity="error"
 			variant="filled"
-			data-testid="head-judge-mismatch-banner"
+			data-testid="chief-judge-mismatch-banner"
 			sx={{ marginBottom: "0.5em" }}
 			action={
 				<Button
@@ -126,7 +126,7 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 			}
 		>
 			<MismatchText
-				headJudge={headJudge}
+				chiefJudge={chiefJudge}
 				isDifferentHeat={isDifferentHeat}
 				myAthlete={myAthlete}
 				selectedRun={selectedRun}
@@ -139,8 +139,8 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
  * Warns the scribe when their heat, athlete or run differs from the chief
  * judge's, and offers a one-tap jump to the chief judge's position.
  */
-export const HeadJudgeMismatchBanner = () => {
-	const { data: headJudge } = useHeadJudgePositionStreamQuery()
+export const ChiefJudgeMismatchBanner = () => {
+	const { data: chiefJudge } = useChiefJudgePositionStreamQuery()
 
-	return headJudge ? <MismatchAlert headJudge={headJudge} /> : null
+	return chiefJudge ? <MismatchAlert chiefJudge={chiefJudge} /> : null
 }

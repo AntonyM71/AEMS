@@ -123,10 +123,10 @@ test("an uploaded competition can be judged by two scribes and produces results"
 		competitionName,
 		"scribe-button-2"
 	)
-	const headJudge = await openRolePage(
+	const chiefJudge = await openRolePage(
 		browser,
 		competitionName,
-		"head-judge-button"
+		"chief-judge-button"
 	)
 
 	const shownName = await scribe1
@@ -165,7 +165,7 @@ test("an uploaded competition can be judged by two scribes and produces results"
 	expect(scored.ranking).toBe(1)
 	expect(scored.total_score).toBe(runMean)
 
-	await expect(headJudge.getByTestId("final-score-value")).toHaveText(
+	await expect(chiefJudge.getByTestId("final-score-value")).toHaveText(
 		runMean.toFixed(2),
 		{ timeout: 10000 }
 	)
