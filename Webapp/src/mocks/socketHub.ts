@@ -50,9 +50,13 @@ class SocketHub {
 			),
 			off: jest.fn(),
 			emit: jest.fn((event: string, ...args: unknown[]) => {
-				// The real server relays a request to every subscriber, the
-				// sender included.
-				if (this.echoing.has(channel) || event.startsWith("request_")) {
+				// Requests reach other sockets, including the controller's
+				// separate request-count socket, but exclude the sending socket.
+				if (event.startsWith("request_")) {
+					this.sockets[channel]
+						.filter((recipient) => recipient !== socket)
+						.forEach((recipient) => recipient.trigger(event, ...args))
+				} else if (this.echoing.has(channel)) {
 					this.emit(channel, event, ...args)
 				}
 			}),
