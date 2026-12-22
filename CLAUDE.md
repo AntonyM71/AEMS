@@ -20,6 +20,7 @@ Each top-level directory is an independently-owned service. Keep changes scoped 
 - [e2e/](e2e/) — Playwright end-to-end tests spanning the running stack.
 - [openspec/](openspec/) — Spec-driven development: canonical behaviour specs in `openspec/specs/`, proposed changes in `openspec/changes/`. See [Spec-Driven Development](#spec-driven-development-openspec).
 - [docs/](docs/) — arc42 architecture doc, ADRs ([docs/decisions/](docs/decisions/)), deployment guides, user guides. Read ADRs for the *why* behind non-obvious decisions.
+- [docs/formal-models/](docs/formal-models/) — an Alloy model of scoring and ranking ([scoring-ranking.als](docs/formal-models/scoring-ranking.als)). See [Formal model](#formal-model-alloy).
 
 ## The API Codegen Contract (important)
 
@@ -117,6 +118,14 @@ Style and design rules for implementers and reviewers — functional-first desig
 Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec), not straight to code. Propose a change (`/opsx:propose` in Claude Code, `$openspec-propose` in Codex, `/opsx-propose` in GitHub Copilot), which writes a proposal, a spec delta under `openspec/changes/<name>/specs/`, and a task list; get it reviewed; implement via `/opsx:apply`; then `/opsx:archive` to merge the delta into the canonical spec under `openspec/specs/`. This supersedes the older ad-hoc `docs/superpowers/specs` + `docs/superpowers/plans` workflow (removed — its still-relevant content was folded into `openspec/specs/` and new ADRs) — `openspec/specs/` is now the source of truth for what the system must do. ADRs in [docs/decisions/](docs/decisions/) are unaffected: they record *why* a past decision was made, OpenSpec records *what* the system does now — don't duplicate one in the other. ADR content rules are in [CODING_STANDARDS.md](CODING_STANDARDS.md#adrs).
 
 When writing or reviewing a spec, check GitHub issues and commit-message bodies touching that capability's code — issues here often describe a problem or desired behavior in more detail than the matching PR (e.g. #393's Summary/Proposal), and commit bodies frequently explain the "why" behind an edge case. Before folding one in, check whether it's already shipped: an **open** issue describing behavior nobody has built yet (e.g. #434, asking tie-break messages to name every tied athlete instead of just the adjacent pair) belongs in a future change's `MODIFIED Requirements` once implemented — never backfilled straight into a baseline spec, which must describe what the system actually does today, not what an issue wants it to do.
+
+## Formal model (Alloy)
+
+[docs/formal-models/scoring-ranking.als](docs/formal-models/scoring-ranking.als) is an [Alloy](https://alloytools.org/) model of the scoring and ranking rules in `Server/app/scoring/scoring_logic.py` and `openspec/specs/scoring/spec.md`: move and bonus deduplication, DNS runs, best-N run selection, the tie-break ladder and "1224" ranking. Its `assert`/`check` blocks state properties such as "tied athletes share a rank". Nothing in CI runs it, so it only stays true if changes keep it in step.
+
+- When a change alters those scoring or ranking rules, update the model alongside the spec delta, and run its `check` commands in the Alloy Analyzer.
+- It models what scoring does with valid data. Request validation (e.g. rejecting a bonus whose move is in another submission) belongs in the spec, not the model.
+- It does not yet cover squirt-boat scoring (mystery multiplier and depth), added after it was last updated.
 
 ## Working Rules
 
