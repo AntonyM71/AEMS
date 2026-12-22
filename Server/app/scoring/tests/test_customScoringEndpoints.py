@@ -1028,12 +1028,12 @@ def test_bonuses_on_the_submitted_moves_are_accepted() -> None:
 
 
 def test_a_bonus_on_a_move_outside_the_submission_is_rejected() -> None:
+    moves = [_move(uuid.uuid4())]
+    bonuses = [_bonus(uuid.uuid4())]
+    request_id = _v7(1_700_000_000_000)
+
     with pytest.raises(ValueError, match="same submission"):
-        AddUpdateScoredMovesRequest(
-            moves=[_move(uuid.uuid4())],
-            bonuses=[_bonus(uuid.uuid4())],
-            request_id=_v7(1_700_000_000_000),
-        )
+        AddUpdateScoredMovesRequest(moves=moves, bonuses=bonuses, request_id=request_id)
 
 
 def _timed_move_request(seconds: int) -> AddUpdateScoredMovesRequest:
