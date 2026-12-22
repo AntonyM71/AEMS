@@ -55,7 +55,9 @@ class SocketHub {
 				if (event.startsWith("request_")) {
 					this.sockets[channel]
 						.filter((recipient) => recipient !== socket)
-						.forEach((recipient) => recipient.trigger(event, ...args))
+						.forEach((recipient) =>
+							recipient.trigger(event, ...args)
+						)
 				} else if (this.echoing.has(channel)) {
 					this.emit(channel, event, ...args)
 				}
