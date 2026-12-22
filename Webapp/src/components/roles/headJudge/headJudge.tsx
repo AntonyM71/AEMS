@@ -395,8 +395,8 @@ export default ({
 		availableBonuses
 	} = useHeadJudgeHeatData()
 
-	// The commentator page reuses this screen read-only; only the real head
-	// judge may publish, or displays following the head judge would flip-flop.
+	// The commentator page reuses this screen read-only; only the real chief
+	// judge may publish, or displays following the chief judge would flip-flop.
 	useHeadJudgePublishing(changeRunStatus, selectedAthlete)
 
 	const runStatus = useRunStatus(

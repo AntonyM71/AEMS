@@ -119,7 +119,9 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 					disabled={!canJump}
 					onClick={jump}
 				>
-					{isDifferentHeat ? "Switch heat" : "Go to chief judge's run"}
+					{isDifferentHeat
+						? "Switch heat"
+						: "Go to chief judge's run"}
 				</Button>
 			}
 		>
@@ -134,8 +136,8 @@ const MismatchAlert = ({ headJudge }: { headJudge: HeadJudgePosition }) => {
 }
 
 /**
- * Warns the scribe when their heat, athlete or run differs from the head
- * judge's, and offers a one-tap jump to the head judge's position.
+ * Warns the scribe when their heat, athlete or run differs from the chief
+ * judge's, and offers a one-tap jump to the chief judge's position.
  */
 export const HeadJudgeMismatchBanner = () => {
 	const { data: headJudge } = useHeadJudgePositionStreamQuery()

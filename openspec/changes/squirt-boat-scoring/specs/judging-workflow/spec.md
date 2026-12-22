@@ -103,22 +103,22 @@ Changing the depth SHALL submit to the server in the same way and the same reque
 - **WHEN** a judge's moves sum to 345 and the selected depth is 1.6
 - **THEN** the live score shows 552.00 together with "345 × 1.6"
 
-### Requirement: The head judge screen shows each judge's recorded depth
-On a scoresheet that uses the mystery multiplier, the head judge screen SHALL show each judge's recorded depth beside that judge's total, and that judge's total SHALL be the multiplied value.
+### Requirement: The chief judge screen shows each judge's recorded depth
+On a scoresheet that uses the mystery multiplier, the chief judge screen SHALL show each judge's recorded depth beside that judge's total, and that judge's total SHALL be the multiplied value.
 
 #### Scenario: Judges disagree on depth
 - **WHEN** two judges have scored the same run and recorded depths of 1.4 and 1.8
-- **THEN** the head judge screen shows 1.4 beside the first judge's total and 1.8 beside the second's
+- **THEN** the chief judge screen shows 1.4 beside the first judge's total and 1.8 beside the second's
 
 #### Scenario: Depth updates live
 - **WHEN** a judge changes their depth for the current run
-- **THEN** the head judge screen shows the new depth and the updated total without a reload
+- **THEN** the chief judge screen shows the new depth and the updated total without a reload
 
 ### Requirement: A hold that can no longer be valid ends without recording an instance
 A hold on a timed move's button SHALL end without adding an instance when the run becomes locked, when the selected paddler or run changes, or when the browser takes the pointer from the button. A later hold SHALL count only from its own press.
 
 #### Scenario: The run locks during a hold
-- **WHEN** a scribe is holding a timed move's button and the head judge locks the run
+- **WHEN** a scribe is holding a timed move's button and the chief judge locks the run
 - **THEN** the count stops, no instance is added for that hold, and after the run is unlocked a new hold counts from its own press
 
 #### Scenario: The paddler changes during a hold

@@ -36,12 +36,12 @@ Appendices 1 to 3 and needs no change. No GitHub issue covers this; it was found
   Exit 1, 2 and 3 are "Left or Right / Back or Front" in Appendix 4, four directions the move
   model cannot hold on one row, so each is seeded as two rows (L/R and B/F) to keep the
   once-per-direction rule exact.
-- **Head judge visibility.** The head judge screen shows each judge's recorded depth next to
+- **Chief judge visibility.** The chief judge screen shows each judge's recorded depth next to
   that judge's score, so disagreement between judges is visible before a run is locked.
 - Five readings the rules leave open (per-judge rather than per-run depth, the highest-scoring
   move taken unmultiplied, Mush points multiplied with everything else, the 3rd-run tie-break
   in squirt semi-finals, and the held time rounded down) are recorded in design.md as
-  decisions to confirm with a head judge before the first squirt event.
+  decisions to confirm with a chief judge before the first squirt event.
 
 Nothing changes for an existing scoresheet: the new submission fields are optional, a missing
 depth means 1.0, and no existing move is timed.
@@ -64,7 +64,7 @@ capabilities, not a separate system.
   taken before the multiplier.
 - `judging-workflow`: adds requirements for the scribe's depth control on multiplier
   scoresheets, hold-to-time scoring of a timed move with editable seconds, the live score
-  showing the multiplied total, the depth submitting with the judge's moves, and the head judge
+  showing the multiplied total, the depth submitting with the judge's moves, and the chief judge
   screen showing each judge's depth. Modifies "A scribe records moves for the current
   athlete's run" to cover a timed move's control.
 - `scoresheet-builder`: modifies "A move defines a name, direction, and point values" to add
@@ -80,7 +80,7 @@ capabilities, not a separate system.
   per-judge-per-run multiplier table, a boolean on the scoresheet), `app/crud/schemas.py`,
   `scripts/seed_scoresheets.py` and a new `data/icf_squirt_2026.json`.
 - **Webapp**: `utils/scoringUtils.ts` (the client mirror of the run score), the scribe screen
-  (`roles/scribe/`), the head judge screen, `ScoresheetBuilder/`, and the scoring Redux slice.
+  (`roles/scribe/`), the chief judge screen, `ScoresheetBuilder/`, and the scoring Redux slice.
 - **API contract**: request and response schemas gain optional fields, so `buildApi.sh` must
   run again and regenerate `Common/openapi.json` and `aemsApi.ts`.
 - **Database**: one additive migration. Existing rows are untouched.

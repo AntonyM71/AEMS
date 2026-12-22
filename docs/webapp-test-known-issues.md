@@ -143,7 +143,7 @@ change after mount.
 The shared `competitionsWithHeat` fixture uses `selectedCompetition: "comp-1"`
 etc., while the global `/api/competition/` handler returns ids `1` and `2`, so
 `SelectorDisplay` logs MUI "out-of-range value" console warnings. Cosmetic — the
-head judge page only needs `selectedHeat` — but noisy.
+chief judge page only needs `selectedHeat` — but noisy.
 
 - `Webapp/src/components/roles/headJudge/__tests__/headJudge.test.tsx` — the `competitionsWithHeat` fixture
 

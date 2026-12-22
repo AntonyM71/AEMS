@@ -17,7 +17,7 @@ const useSyncOverlaySelectionState = (
 
 	useEffect(() => {
 		// Competition and heat are set even when empty, so a heat taken from
-		// the head judge while following is cleared on returning to Manual.
+		// the chief judge while following is cleared on returning to Manual.
 		dispatch(
 			updateSelectedCompetition(overlayControlState.selectedCompetition)
 		)

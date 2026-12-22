@@ -10,7 +10,7 @@ import {
 
 /**
  * The control state a display page renders: the relayed broadcast_control
- * state, with competition, heat, athlete and run taken from the head judge's
+ * state, with competition, heat, athlete and run taken from the chief judge's
  * position while the controller has `followHeadJudge` on.
  */
 const useDisplayedOverlayState = (): OverlayControlState => {

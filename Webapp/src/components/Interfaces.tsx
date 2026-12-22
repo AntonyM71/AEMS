@@ -18,7 +18,7 @@ export interface OverlayControlState {
 	towerQualifierRows: number | null
 	towerClimb: boolean
 	// When true, displays take competition, heat, athlete and run from the
-	// head judge's position instead of the selections below.
+	// chief judge's position instead of the selections below.
 	followHeadJudge: boolean
 	// data
 	selectedCompetition: string
