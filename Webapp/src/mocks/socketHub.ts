@@ -50,12 +50,12 @@ class SocketHub {
 			),
 			off: jest.fn(),
 			emit: jest.fn((event: string, ...args: unknown[]) => {
+				// Requests reach other sockets, including the controller's
+				// separate request-count socket, but exclude the sending socket.
 				if (event.startsWith("request_")) {
 					this.sockets[channel]
-						.filter((subscriber) => subscriber !== socket)
-						.forEach((subscriber) =>
-							subscriber.trigger(event, ...args)
-						)
+						.filter((recipient) => recipient !== socket)
+						.forEach((recipient) => recipient.trigger(event, ...args))
 				} else if (this.echoing.has(channel)) {
 					this.emit(channel, event, ...args)
 				}
