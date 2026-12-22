@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit"
-import { screen, waitFor } from "@testing-library/react"
+import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
 import { server } from "../../../mocks/server"
@@ -200,4 +200,39 @@ describe("PhaseScoreTable", () => {
 			"_blank"
 		)
 	})
+
+	it.each([
+		{ switchedOn: true, suffix: "?signed=true" },
+		{ switchedOn: false, suffix: "" }
+	])(
+		"requests a signed PDF only when the switch is on ($switchedOn)",
+		async ({ switchedOn, suffix }) => {
+			window.open = jest.fn()
+			store.dispatch({
+				type: "competitions/setSelectedPhase",
+				payload: "1"
+			})
+			renderWithProviders(<PhaseScoreTable />, { store })
+			const user = userEvent.setup()
+
+			const downloadButton = await screen.findByTestId(
+				"download-pdf-button"
+			)
+			if (switchedOn) {
+				await user.click(
+					screen.getByRole("checkbox", {
+						name: "Signed by head judge"
+					})
+				)
+			}
+			await user.click(downloadButton)
+
+			expect(window.open).toHaveBeenCalledWith(
+				expect.stringMatching(
+					new RegExp(`/api/phase_pdf/1${suffix.replace("?", "\\?")}$`)
+				),
+				"_blank"
+			)
+		}
+	)
 })

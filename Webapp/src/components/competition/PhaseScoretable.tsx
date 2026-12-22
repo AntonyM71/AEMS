@@ -1,7 +1,9 @@
 import Button from "@mui/material/Button"
+import FormControlLabel from "@mui/material/FormControlLabel"
 import Grid from "@mui/material/Grid2"
 import Paper from "@mui/material/Paper"
 import Skeleton from "@mui/material/Skeleton"
+import Switch from "@mui/material/Switch"
 import Typography from "@mui/material/Typography"
 import {
 	DataGrid,
@@ -9,6 +11,7 @@ import {
 	GridRowsProp,
 	GridValidRowModel
 } from "@mui/x-data-grid"
+import { useState } from "react"
 import { useSelector } from "react-redux"
 import { getSelectedPhase } from "../../redux/atoms/competitions"
 import {
@@ -22,6 +25,7 @@ import { SelectorDisplay } from "./MainSelector"
 
 export const PhaseScoreTable = () => {
 	const selectedPhase = useSelector(getSelectedPhase)
+	const [signed, setSigned] = useState(false)
 	const { data, isLoading } = useGetOneByPrimaryKeyPhaseIdGetQuery(
 		{
 			id: selectedPhase
@@ -40,7 +44,7 @@ export const PhaseScoreTable = () => {
 		window.open(
 			`${
 				process.env.NEXT_PUBLIC_API_URL_DEV || "/api/"
-			}phase_pdf/${selectedPhase}`,
+			}phase_pdf/${selectedPhase}${signed ? "?signed=true" : ""}`,
 			"_blank"
 		)
 
@@ -76,6 +80,17 @@ export const PhaseScoreTable = () => {
 							</Grid>
 
 							<Grid sx={{ padding: "0.5em" }}>
+								<FormControlLabel
+									control={
+										<Switch
+											checked={signed}
+											onChange={(event) =>
+												setSigned(event.target.checked)
+											}
+										/>
+									}
+									label="Signed by head judge"
+								/>
 								<Button
 									variant="contained"
 									color="info"
