@@ -7,7 +7,7 @@ import { setupTestData } from "./helpers/testData"
 import { makeUuid7, nextUuid7 } from "./helpers/uuid7"
 
 test.describe("WebSocket Streaming Updates", () => {
-	test("a judge submitting a move updates the head judge page via websocket", async ({
+	test("a judge submitting a move updates the chief judge page via websocket", async ({
 		browser,
 		request
 	}) => {
@@ -47,38 +47,38 @@ test.describe("WebSocket Streaming Updates", () => {
 		const expectedScoreText = expectedScore.toFixed(2)
 
 		const context = await browser.newContext()
-		const headJudgePage = await context.newPage()
+		const chiefJudgePage = await context.newPage()
 
 		try {
-			await proxyFrontendAPIToBackend(headJudgePage)
+			await proxyFrontendAPIToBackend(chiefJudgePage)
 
-			// Open the head judge page and navigate to the test heat.
-			await headJudgePage.goto("/HeadJudge")
+			// Open the chief judge page and navigate to the test heat.
+			await chiefJudgePage.goto("/ChiefJudge")
 			await selectCompetitionAndHeat(
-				headJudgePage,
+				chiefJudgePage,
 				competitionName,
 				heatName
 			)
 
 			// INITIAL CHECK: Wait for the page to fully load and verify the
 			// correct initial content is present before any WebSocket updates.
-			// head-judge-page renders once selectedAthlete and phase data are loaded.
+			// chief-judge-page renders once selectedAthlete and phase data are loaded.
 			await expect(
-				headJudgePage.getByTestId("head-judge-page")
+				chiefJudgePage.getByTestId("chief-judge-page")
 			).toBeVisible({ timeout: 20000 })
 			// "Judge: 1" confirms the JudgeCard is rendered with phase data.
 			await expect(
-				headJudgePage.getByText("Judge: 1")
+				chiefJudgePage.getByText("Judge: 1")
 			).toBeVisible({ timeout: 15000 })
 			// Verify the initial score is zero — this is the baseline state before
 			// any moves are submitted.
 			await expect(
-				headJudgePage.getByTestId("final-score-value")
+				chiefJudgePage.getByTestId("final-score-value")
 			).toHaveText("0.00", { timeout: 10000 })
 
 			// Trigger a WebSocket update: submit a scored move via the REST API.
 			// The backend publishes the result on the current_scores WebSocket channel,
-			// which the head judge page is already subscribed to.
+			// which the chief judge page is already subscribed to.
 			const scoreResponse = await context.request.post(
 				`${BACKEND_URL}/addUpdateAthleteScore/${heatId}/${athleteId}/0/1?phase_id=${phaseId}`,
 				{
@@ -97,38 +97,38 @@ test.describe("WebSocket Streaming Updates", () => {
 			)
 			expect(scoreResponse.status()).toBe(200)
 
-			// UPDATE CHECK: The head judge page receives the current_scores WebSocket
+			// UPDATE CHECK: The chief judge page receives the current_scores WebSocket
 			// broadcast and updates the score from "0.00" to the expected value.
 			await expect(
-				headJudgePage.getByTestId("final-score-value")
+				chiefJudgePage.getByTestId("final-score-value")
 			).toHaveText(expectedScoreText, { timeout: 20000 })
 
 			// The submitted move name also appears in a scored move card on the
-			// head judge page (rendered by the JudgeCard → ScoredMove component).
+			// chief judge page (rendered by the JudgeCard → ScoredMove component).
 			await expect(
-				headJudgePage.getByText(move.name)
+				chiefJudgePage.getByText(move.name)
 			).toBeVisible({ timeout: 10000 })
 		} finally {
 			await context.close()
 		}
 	})
 
-	test("locking a run on the head judge page updates the judge page via websocket", async ({
+	test("locking a run on the chief judge page updates the judge page via websocket", async ({
 		browser,
 		request
 	}) => {
 		const { competitionName, heatName } = await setupTestData(request)
 
 		const context = await browser.newContext()
-		const headJudgePage = await context.newPage()
+		const chiefJudgePage = await context.newPage()
 		const scribePage = await context.newPage()
 
 		try {
-			await proxyFrontendAPIToBackend(headJudgePage)
+			await proxyFrontendAPIToBackend(chiefJudgePage)
 			await proxyFrontendAPIToBackend(scribePage)
 
 			// Open the scribe page first so it is already subscribed to the
-			// run_status WebSocket before the head judge triggers the lock.
+			// run_status WebSocket before the chief judge triggers the lock.
 			await scribePage.goto("/scribe/1")
 			await selectCompetitionAndHeat(
 				scribePage,
@@ -137,7 +137,7 @@ test.describe("WebSocket Streaming Updates", () => {
 			)
 
 			// INITIAL CHECK: Wait for the scribe page to fully load and confirm
-			// the run is NOT locked before the head judge sends the lock message.
+			// the run is NOT locked before the chief judge sends the lock message.
 			// Wait for move buttons — this proves athleteData has loaded inside
 			// the Scribe component (the run_status WebSocket filter uses athlete_id).
 			await expect(
@@ -145,40 +145,40 @@ test.describe("WebSocket Streaming Updates", () => {
 			).toBeVisible({ timeout: 20000 })
 			// Confirm there is no lock alert in the initial state.
 			await expect(
-				scribePage.getByText("Run has been locked by head judge")
+				scribePage.getByText("Run has been locked by chief judge")
 			).not.toBeVisible()
 
-			// Open the head judge page and navigate to the same heat.
+			// Open the chief judge page and navigate to the same heat.
 			// The lock button is rendered when NEXT_PUBLIC_SHOW_LOCK_RUN=true (set at build).
-			await headJudgePage.goto("/HeadJudge")
+			await chiefJudgePage.goto("/ChiefJudge")
 			await selectCompetitionAndHeat(
-				headJudgePage,
+				chiefJudgePage,
 				competitionName,
 				heatName
 			)
 			await expect(
-				headJudgePage.getByTestId("lock-run-button")
+				chiefJudgePage.getByTestId("lock-run-button")
 			).toBeVisible({ timeout: 20000 })
 			// Confirm the button shows "Lock Run" initially (not yet locked).
 			await expect(
-				headJudgePage.getByTestId("lock-run-button")
+				chiefJudgePage.getByTestId("lock-run-button")
 			).toHaveText("Lock Run", { timeout: 10000 })
 
-			// Trigger the WebSocket update: click Lock Run on the head judge page.
+			// Trigger the WebSocket update: click Lock Run on the chief judge page.
 			// This sends a run_status WebSocket message which the backend broadcasts
 			// to all subscribers including the scribe page.
-			await headJudgePage.getByTestId("lock-run-button").click()
+			await chiefJudgePage.getByTestId("lock-run-button").click()
 
-			// UPDATE CHECK: The head judge page button switches to "Unlock Run"
+			// UPDATE CHECK: The chief judge page button switches to "Unlock Run"
 			// confirming the round-trip WebSocket broadcast was received.
 			await expect(
-				headJudgePage.getByTestId("lock-run-button")
+				chiefJudgePage.getByTestId("lock-run-button")
 			).toHaveText("Unlock Run", { timeout: 15000 })
 
 			// The scribe page also receives the same broadcast and shows the
 			// lock alert.
 			await expect(
-				scribePage.getByText("Run has been locked by head judge")
+				scribePage.getByText("Run has been locked by chief judge")
 			).toBeVisible({ timeout: 15000 })
 		} finally {
 			await context.close()

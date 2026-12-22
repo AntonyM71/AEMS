@@ -47,9 +47,9 @@ _Avoid_: Scorer
 The person who enters one Judge's calls into the system, one Scribe per Judge.
 _Avoid_: Judge (when you mean the person at the screen)
 
-**Head Judge**:
+**Chief Judge**:
 The person who oversees the Judges and moderates them. Uses a live view of every Judge's scoring to spot differences between Judges and check each one is intentional, not a slip.
-_Avoid_: Chief judge, moderator
+_Avoid_: moderator
 
 **Depth**:
 How far under water a squirt Athlete went in a Run, as a Judge reads it on the rulebook scale from "full boat under" to "head under". Squirt events only.
@@ -62,10 +62,10 @@ The squirt move also called Mush, scored by time held rather than by tap. Its ex
 _Avoid_: Mush (as a separate move)
 
 **Locked Run**:
-A run the Head Judge has locked, so Scribes can no longer enter or change scores for it. Only the Head Judge can lock or unlock a run.
+A run the Chief Judge has locked, so Scribes can no longer enter or change scores for it. Only the Chief Judge can lock or unlock a run.
 
 **Did Not Start (DNS)**:
-A Run the Head Judge has marked as not taken. It scores zero whatever else was entered. A Run with no recorded status is not DNS.
+A Run the Chief Judge has marked as not taken. It scores zero whatever else was entered. A Run with no recorded status is not DNS.
 
 ### Moves and scoresheets
 

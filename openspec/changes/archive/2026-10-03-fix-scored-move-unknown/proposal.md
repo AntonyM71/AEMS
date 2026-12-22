@@ -8,7 +8,7 @@ During live scoring, a scored move can show the literal text "Unknown" instead o
 
 - A scored move gets its move name and available bonuses from the scoresheet data its screen already loads. It no longer sends a request of its own for each scored move.
 - A scored move shows "Unknown" only when the scoresheet data has loaded and does not contain that move. While the data is still loading, the screen shows a loading placeholder instead.
-- When the browser regains its network connection, the scribe and head judge screens fetch the scoresheet's moves and bonuses again. A failed load then recovers without a page refresh.
+- When the browser regains its network connection, the scribe and chief judge screens fetch the scoresheet's moves and bonuses again. A failed load then recovers without a page refresh.
 - Frontend only. No API or schema change.
 
 ### Non-goals
@@ -30,8 +30,8 @@ _None._
 ## Impact
 
 - `Webapp/src/components/roles/scribe/InfoBar/ScoredMove.tsx`: drops its own queries and takes the scoresheet's moves and bonuses as props.
-- `Webapp/src/components/roles/scribe/InfoBar.tsx` (`ScoredMoveList`) and `Webapp/src/components/roles/headJudge/JudgeCard.tsx`: pass the scoresheet data down.
+- `Webapp/src/components/roles/scribe/InfoBar.tsx` (`ScoredMoveList`) and `Webapp/src/components/roles/chiefJudge/JudgeCard.tsx`: pass the scoresheet data down.
 - `Webapp/src/pages/_app.tsx`: wires RTK Query's online/offline listeners to the store.
-- The available-moves and available-bonuses hooks in Scribe, InfoBar, JudgeCard and headJudge: opt in to fetching again on reconnect.
+- The available-moves and available-bonuses hooks in Scribe, InfoBar, JudgeCard and chiefJudge: opt in to fetching again on reconnect.
 - Tests: `ScoredMove.test.tsx` and `InfoBar.test.tsx`.
 - Network: fewer requests, because the per-move requests go away.

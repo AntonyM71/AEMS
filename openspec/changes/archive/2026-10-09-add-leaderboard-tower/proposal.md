@@ -2,14 +2,14 @@
 
 ## Why
 
-Viewers can only see the standings when the operator puts the fullscreen phase results on air, which covers the action. Broadcasters of F1 and NASCAR keep a narrow timing tower on screen the whole time, showing who leads and who is on the edge of qualifying. Charlie has asked for the same for freestyle. He also wants a Top Gear-style moment when the head judge locks a score: the athlete's row climbs the board, place by place, to where the score puts them. The design was settled in a clickable mock-up (https://claude.ai/artifact/PwNosArcBGMSEkq7ehvwwx).
+Viewers can only see the standings when the operator puts the fullscreen phase results on air, which covers the action. Broadcasters of F1 and NASCAR keep a narrow timing tower on screen the whole time, showing who leads and who is on the edge of qualifying. Charlie has asked for the same for freestyle. He also wants a Top Gear-style moment when the chief judge locks a score: the athlete's row climbs the board, place by place, to where the score puts them. The design was settled in a clickable mock-up (https://claude.ai/artifact/PwNosArcBGMSEkq7ehvwwx).
 
 ## What Changes
 
 - A new "Leaderboard tower" graphic on the broadcast overlay. It is a narrow, full-height standings tower down the right edge of the frame for the operator's selected phase. Each row shows a place, bib, surname and the gap to the leader.
 - The tower ranks athletes on locked and did-not-start runs only, the same rule the athlete overview lower third follows. A score that is still being judged never goes to air.
 - The tower always shows the medal places (1–3). When the operator sets how many places go through, it also shows the qualifying bubble: the two places either side of a cut line labelled "Top N through". The rows between and below these rotate through a window when they don't fit. The operator can also make the qualifiers between the medal places and the bubble rotate 2, 3 or 4 at a time.
-- When the head judge locks a run that moves an athlete up the standings, the tower climbs that athlete's row from their old place to their new one. If they pass the cut line, the athlete they push out is marked. The operator can turn the climb off.
+- When the chief judge locks a run that moves an athlete up the standings, the tower climbs that athlete's row from their old place to their new one. If they pass the cut line, the athlete they push out is marked. The operator can turn the climb off.
 - The operator switches between two styles. "Timing tower" is a dark panel with an orange cut line. "Waterline" puts the qualifiers on white above a moving waterline, with everyone below it drawn under water.
 - The run corner moves inwards while the tower is on air, so the two never overlap.
 - The overlay controller gets a "Leaderboard tower" toggle, which needs a selected phase, and the tower's settings: style, places through, qualifier rotation, and climb on/off.

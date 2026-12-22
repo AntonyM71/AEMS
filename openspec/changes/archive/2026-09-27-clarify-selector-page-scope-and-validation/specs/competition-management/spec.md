@@ -22,7 +22,7 @@ The webapp SHALL require a competition to be selected before its events can be s
 - **THEN** the previously selected phase and heat are cleared
 
 ### Requirement: Operators add events, phases, and heats to a competition inline
-The webapp SHALL let an operator add a new event, a new phase (with its run count, scoring-run count, judge count, and scoresheet), or a new heat, from within the corresponding selector, without navigating away. These inline "Add" controls SHALL be shown only on the Admin page. The Judging, Head Judge, Scribe, and heat-PDF-generation pages SHALL show the same selectors without any inline add control.
+The webapp SHALL let an operator add a new event, a new phase (with its run count, scoring-run count, judge count, and scoresheet), or a new heat, from within the corresponding selector, without navigating away. These inline "Add" controls SHALL be shown only on the Admin page. The Judging, Chief Judge, Scribe, and heat-PDF-generation pages SHALL show the same selectors without any inline add control.
 
 #### Scenario: A newly added phase becomes selectable
 - **GIVEN** an operator is on the Admin page
@@ -35,12 +35,12 @@ The webapp SHALL let an operator add a new event, a new phase (with its run coun
 - **THEN** the new heat is created, the heat list is refreshed, and the name field is cleared
 
 #### Scenario: No add controls outside the Admin page
-- **GIVEN** an operator is on the Judging, Head Judge, Scribe, or heat-PDF-generation page
+- **GIVEN** an operator is on the Judging, Chief Judge, Scribe, or heat-PDF-generation page
 - **WHEN** they view a competition, event, phase, or heat selector
 - **THEN** no inline "Add" form is shown for that selector
 
 ### Requirement: Operators edit an existing phase's or heat's details in place
-The webapp SHALL let an operator reopen the currently selected phase's or heat's details in an edit dialog, change its fields, and save the change. The edit control SHALL be shown only on the Admin page. The Judging, Head Judge, Scribe, and heat-PDF-generation pages SHALL show the phase or heat selector without an edit control.
+The webapp SHALL let an operator reopen the currently selected phase's or heat's details in an edit dialog, change its fields, and save the change. The edit control SHALL be shown only on the Admin page. The Judging, Chief Judge, Scribe, and heat-PDF-generation pages SHALL show the phase or heat selector without an edit control.
 
 #### Scenario: Editing a phase's name updates the selector
 - **GIVEN** an operator is on the Admin page
@@ -53,7 +53,7 @@ The webapp SHALL let an operator reopen the currently selected phase's or heat's
 - **THEN** the server receives the update and the heat is renamed
 
 #### Scenario: No edit control outside the Admin page
-- **GIVEN** an operator is on the Judging, Head Judge, Scribe, or heat-PDF-generation page
+- **GIVEN** an operator is on the Judging, Chief Judge, Scribe, or heat-PDF-generation page
 - **WHEN** a phase or heat is selected
 - **THEN** no edit control is shown for it
 

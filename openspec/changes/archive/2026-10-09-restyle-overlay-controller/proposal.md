@@ -8,7 +8,7 @@ The overlay controller showed each graphic as a "Show … Modal" button coloured
 
 - The visibility toggles are named after their graphic: "ICF logo", "Event title", "Competition overview", "Heat summary", "Phase results", "Athlete overview", "Live run score".
 - Each toggle shows whether its graphic is on air, with visible text ("On air" or "Off") and a pressed state that assistive technology can read, not colour alone.
-- Layout only, no spec change: the toggles are arranged to match where each graphic appears on the broadcast screen, and in Follow head judge mode the pickers stay in the same places as in Manual mode, with the followed ones disabled.
+- Layout only, no spec change: the toggles are arranged to match where each graphic appears on the broadcast screen, and in Follow chief judge mode the pickers stay in the same places as in Manual mode, with the followed ones disabled.
 
 ## Capabilities
 
@@ -23,5 +23,5 @@ None.
 ## Impact
 
 - `Webapp/src/components/broadcast/controller.tsx` and its tests: already implemented in commit dbc26fc.
-- e2e: no impact. Playwright only uses the "Follow head judge" button, which keeps its name.
+- e2e: no impact. Playwright only uses the "Follow chief judge" button, which keeps its name.
 - No API, socket payload or server change. The `broadcast_control` state is unchanged.

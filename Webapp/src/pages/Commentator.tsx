@@ -1,5 +1,5 @@
-import HeadJudge from "../components/roles/headJudge/headJudge"
+import ChiefJudge from "../components/roles/chiefJudge/chiefJudge"
 
 export default function Score() {
-	return <HeadJudge changeRunStatus={false} showLiveTimer={true} />
+	return <ChiefJudge changeRunStatus={false} showLiveTimer={true} />
 }

@@ -73,7 +73,7 @@ const Judging = () => {
 								</Grid>
 							))}
 							<Grid size="grow">
-								<HeadJudgeButton disabled={!heatHasPaddlers} />
+								<ChiefJudgeButton disabled={!heatHasPaddlers} />
 							</Grid>{" "}
 							<Grid size="grow">
 								<CommentatorButton
@@ -122,15 +122,15 @@ const ScribeButton = ({
 	</Link>
 )
 
-const HeadJudgeButton = ({ disabled = false }: { disabled?: boolean }) => (
-	<Link component={RouterLink} href={"HeadJudge"} color="inherit">
+const ChiefJudgeButton = ({ disabled = false }: { disabled?: boolean }) => (
+	<Link component={RouterLink} href={"ChiefJudge"} color="inherit">
 		<Button
 			variant="contained"
 			fullWidth
 			disabled={disabled}
-			data-testid="head-judge-button"
+			data-testid="chief-judge-button"
 		>
-			Head Judge
+			Chief Judge
 		</Button>
 	</Link>
 )

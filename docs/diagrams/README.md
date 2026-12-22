@@ -24,7 +24,7 @@ These diagrams cover the first two; component- and code-level detail lives in th
 ```mermaid
 C4Context
     Person(admin, "Competition Admin", "Manages events and uploads participant data")
-    Person(headJudge, "Head Judge", "Reviews and oversees scoring")
+    Person(chiefJudge, "Chief Judge", "Reviews and oversees scoring")
     Person(judge, "Judge", "Inputs scores for athletes")
     Person(athlete, "Athlete", "Views results and PDF outputs")
 
@@ -35,7 +35,7 @@ C4Context
 
     Rel(admin, aems, "Manages competitions and uploads CSV data using")
     Rel(judge, aems, "Inputs scores using")
-    Rel(aems, headJudge, "Provides judges' scores to")
+    Rel(aems, chiefJudge, "Provides judges' scores to")
     Rel(aems, athlete, "Generates PDF outputs for")
     Rel(registration, aems, "Provides initial athlete & event data to", "CSV")
     Rel(aems, broadcastMgmt, "Provides broadcast overlay data to")
@@ -47,7 +47,7 @@ C4Context
 Key users and interactions:
 
 - **Competition Admin**: Manages events and uploads participant data
-- **Head Judge**: Reviews and oversees scoring
+- **Chief Judge**: Reviews and oversees scoring
 - **Judge**: Inputs scores for athletes
 - **Athlete**: Views results and PDF outputs
 - **External Registration System**: Provides initial competition data
@@ -59,7 +59,7 @@ Key users and interactions:
 ```mermaid
 C4Container
     Person(admin, "Competition Admin")
-    Person(judge, "Judge / Head Judge")
+    Person(judge, "Judge / Chief Judge")
     Person(athlete, "Athlete")
     System_Ext(registration, "External Registration System")
     System_Ext(broadcastMgmt, "Broadcast Management System")
@@ -141,7 +141,7 @@ Core components:
 3. Socket.IO broadcasts the update in real time
 4. The backend validates and stores the scores
 5. Results are calculated
-6. The head judge receives the live update
+6. The chief judge receives the live update
 7. PDF outputs are generated for athletes
 
 ### Real-Time Updates

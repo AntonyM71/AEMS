@@ -36,7 +36,7 @@ show the locked styling or "DNS"; and the empty `allJudgeScores` gave
 `calculateAverage([])` = `0 / 0` = the string "NaN".
 
 - `Webapp/src/components/broadcast/Cards/LiveRunScore.tsx` — `SubscribedFinalScore`
-- `Webapp/src/components/roles/headJudge/FinalScore.tsx` — `calculateAverage`
+- `Webapp/src/components/roles/chiefJudge/FinalScore.tsx` — `calculateAverage`
 
 ## 3. `RunCard` splits its text across elements
 
@@ -48,7 +48,7 @@ card and read the parts, or add a testid.
 
 ## 4. `data-testid="final-score"` collides three ways
 
-`FinalScore.tsx`, `roles/headJudge/LiveTimer.tsx` and
+`FinalScore.tsx`, `roles/chiefJudge/LiveTimer.tsx` and
 `arena/liveTimerArena.tsx` all use `data-testid="final-score"` (see also
 `arena-known-issues.md` §5). Any page rendering a timer and a score has two
 nodes with the id. Tests assert on **`final-score-value`** instead.
@@ -138,14 +138,14 @@ change after mount.
 
 - `Webapp/src/components/broadcast/controller.tsx` — the `useEffect` chain at lines ~65–86
 
-## 11. `headJudge.test.tsx` store ids don't match the mock competition data
+## 11. `chiefJudge.test.tsx` store ids don't match the mock competition data
 
 The shared `competitionsWithHeat` fixture uses `selectedCompetition: "comp-1"`
 etc., while the global `/api/competition/` handler returns ids `1` and `2`, so
 `SelectorDisplay` logs MUI "out-of-range value" console warnings. Cosmetic — the
-head judge page only needs `selectedHeat` — but noisy.
+chief judge page only needs `selectedHeat` — but noisy.
 
-- `Webapp/src/components/roles/headJudge/__tests__/headJudge.test.tsx` — the `competitionsWithHeat` fixture
+- `Webapp/src/components/roles/chiefJudge/__tests__/chiefJudge.test.tsx` — the `competitionsWithHeat` fixture
 
 ## Code-review findings on the earlier test-hardening pass
 
@@ -163,14 +163,14 @@ production-code concerns or judged not worth acting on.
 2. **arena / controller `Test Heat`** — `/api/heat/:id` returned a constant name
    for every id, so the assertion only proved *a* heat reached the modal. The
    tests now override the handler with an id-derived name and assert it.
-3. **headJudge `only shows the run locked …`** — never asserted the click
+3. **chiefJudge `only shows the run locked …`** — never asserted the click
    *emitted* a lock request. Now asserts `socketHub.emittedOn("run_status")`
    contains a `locked: true` payload with the run's identity.
-4. **headJudge `refuses to set DNS while locked`** — asserted the toast fired
+4. **chiefJudge `refuses to set DNS while locked`** — asserted the toast fired
    but not that the write was blocked. Now asserts `emittedOn("run_status")` is
    empty (gated behind `openCount > 0`, so it is not vacuous).
 5. **`NEXT_PUBLIC_SHOW_LOCK_RUN` module-scope leak** — moved into
-   `beforeAll`/`afterAll` in `headJudge.test.tsx`.
+   `beforeAll`/`afterAll` in `chiefJudge.test.tsx`.
 6. **`Show ICF Logo` / `showImageCard` toggle** lost all coverage in the
    controller rewrite. New test asserts the click emits `showImageCard: false`
    (with a `showImageCard: true` precondition so it stays a state-*change*

@@ -121,7 +121,7 @@ The ICF tie-break ladder is: highest scoring run, 2nd highest scoring run, 3rd h
 When an athlete has no scored moves in a phase, the phase scores SHALL include a zero-score run for every one of the athlete's run statuses that is locked or marked did-not-start. A locked run that is not did-not-start SHALL report a score of zero with `locked` true and `did_not_start` false. The athlete SHALL receive no rank until they have scored moves, and SHALL be treated as did-not-start only when every run in the phase is marked did-not-start. Each run is reported from its own status, regardless of the athlete's other runs. Whether the athlete started is decided separately, across all of the phase's runs.
 
 #### Scenario: Locked run with nothing scored
-- **WHEN** the head judge locks an athlete's run 1 and the athlete has no scored moves in the phase
+- **WHEN** the chief judge locks an athlete's run 1 and the athlete has no scored moves in the phase
 - **THEN** the phase scores include run 1 for that athlete with a score of zero, `locked` true and `did_not_start` false
 - **AND** the athlete is not treated as did-not-start
 

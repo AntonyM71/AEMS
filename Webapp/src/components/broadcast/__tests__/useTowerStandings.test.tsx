@@ -5,7 +5,7 @@ import { entrant, Entrant, run, servePhase } from "../../../mocks/towerPhase"
 import { renderWithProviders } from "../../../testUtils"
 import { useTowerStandings } from "../Cards/useTowerStandings"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 afterEach(() => socketHub.reset())
 
@@ -113,7 +113,7 @@ describe("useTowerStandings", () => {
 })
 
 describe("useTowerStandings reloads", () => {
-	// The served field, changed by a test to stand for what the head judge did.
+	// The served field, changed by a test to stand for what the chief judge did.
 	let field: Entrant[]
 	let scoreRequests: { count: number }
 	beforeEach(() => {

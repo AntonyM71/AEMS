@@ -63,7 +63,7 @@ The mystery multiplier SHALL be submitted in the same request as the judge's mov
 - **THEN** the response carries the moves and a multiplier of 1.8
 
 #### Scenario: Locked run
-- **WHEN** a judge submits a changed multiplier for a run the head judge has locked
+- **WHEN** a judge submits a changed multiplier for a run the chief judge has locked
 - **THEN** the submission is rejected and the stored multiplier is unchanged
 
 #### Scenario: Heat scores report each judge's multiplier

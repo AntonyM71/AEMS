@@ -34,6 +34,6 @@
 
 ## 7. End to end and wrap-up
 
-- [x] 7.1 Add a Playwright test that turns the tower on for a seeded phase, locks a run through the API, and sees the athlete appear on the tower with the right place and gap; verify `npm test` in `e2e/` passes against the running stack. `leaderboardTower.spec.ts` passes in Chromium and Firefox against a dev stack. The full suite did not pass there: the shared dev database holds 773 competitions and the competition list takes 13.5 s, so pages that wait on it time out; the websocket and follow-head-judge specs pass when run on their own
+- [x] 7.1 Add a Playwright test that turns the tower on for a seeded phase, locks a run through the API, and sees the athlete appear on the tower with the right place and gap; verify `npm test` in `e2e/` passes against the running stack. `leaderboardTower.spec.ts` passes in Chromium and Firefox against a dev stack. The full suite did not pass there: the shared dev database holds 773 competitions and the competition list takes 13.5 s, so pages that wait on it time out; the websocket and follow-chief-judge specs pass when run on their own
 - [x] 7.2 Add the tower to `Webapp/src/components/broadcast/Components.md` (the feature list and a short card entry); verify the file renders
 - [x] 7.3 Run `npm run precommit` in `Webapp/` and `npx openspec validate add-leaderboard-tower --strict`; verify both pass

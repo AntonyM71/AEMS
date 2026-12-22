@@ -123,7 +123,7 @@ describe("JudgingPage", () => {
 		expect(screen.getByTestId("scribe-button-1")).toBeDisabled()
 		expect(screen.getByTestId("scribe-button-2")).toBeDisabled()
 		expect(screen.getByTestId("scribe-button-3")).toBeDisabled()
-		expect(screen.getByTestId("head-judge-button")).toBeDisabled()
+		expect(screen.getByTestId("chief-judge-button")).toBeDisabled()
 		expect(screen.getByTestId("commentator-button")).toBeDisabled()
 	})
 
@@ -184,7 +184,7 @@ describe("JudgingPage", () => {
 		expect(screen.getByTestId("scribe-button-1")).toBeEnabled()
 		expect(screen.getByTestId("scribe-button-2")).toBeEnabled()
 		expect(screen.getByTestId("scribe-button-3")).toBeEnabled()
-		expect(screen.getByTestId("head-judge-button")).toBeEnabled()
+		expect(screen.getByTestId("chief-judge-button")).toBeEnabled()
 		expect(screen.getByTestId("commentator-button")).toBeEnabled()
 	})
 })

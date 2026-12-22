@@ -170,7 +170,7 @@ The server SHALL reject a promote-phase request that asks to promote zero athlet
 - **THEN** the server responds with a 422 validation error
 
 ### Requirement: Heat and phase result tables show run-by-run score detail
-The webapp SHALL show, for every athlete in a heat or phase results table, their score for each run, with did-not-start runs shown as "DNS" and locked (head-judge-confirmed) scores styled differently from unlocked ones. An operator SHALL be able to toggle the table to additionally show each judge's individual score per run.
+The webapp SHALL show, for every athlete in a heat or phase results table, their score for each run, with did-not-start runs shown as "DNS" and locked (chief-judge-confirmed) scores styled differently from unlocked ones. An operator SHALL be able to toggle the table to additionally show each judge's individual score per run.
 
 #### Scenario: A did-not-start run is shown as DNS
 - **WHEN** an athlete's run is marked did-not-start

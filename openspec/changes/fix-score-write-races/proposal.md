@@ -9,7 +9,7 @@ applies each post as an unconditional delete-and-replace. RTK Query retries a fa
 10 to 25 seconds, resending the body it was dispatched with. A retry carrying an old list can
 therefore land after a newer list and overwrite it. The scribe screen still shows the right
 score, because Redux drives the screen; the database, the live results and the broadcast
-overlay show the stale one. The damage sticks on the last edit of a run, because once the head
+overlay show the stale one. The damage sticks on the last edit of a run, because once the chief
 judge locks the run nothing resends the correct state.
 
 Two writes for one judge's run can also overlap. The replace deletes and then inserts without

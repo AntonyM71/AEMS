@@ -16,19 +16,19 @@ This change documents shipped behavior; there is no code to write. Each task bel
 - [ ] 2.5 Verify bonus toggle-on/toggle-off and zero-score-disables-chip against `Webapp/src/components/roles/scribe/BonusChip.tsx` and `Webapp/src/components/roles/scribe/tests/BonusChip.test.tsx`; run `npm test -- BonusChip.test`.
 - [ ] 2.6 Verify paddler/run wraparound (stepping past the last paddler advances the run) against `Webapp/src/components/roles/scribe/InfoBar/PaddlerSelector.tsx` and `Webapp/src/components/roles/scribe/InfoBar/__tests__/PaddlerSelector.test.tsx`.
 
-## 3. Head judge aggregation and run control
+## 3. Chief judge aggregation and run control
 
-- [ ] 3.1 Verify per-judge live move/bonus display and mean-score calculation against `Webapp/src/components/roles/headJudge/headJudge.tsx` and `Webapp/src/components/roles/headJudge/__tests__/headJudge.test.tsx`; run `npm test -- headJudge.test`.
-- [ ] 3.2 Verify DNS display ("DNS" instead of a number) against `Webapp/src/components/roles/headJudge/FinalScore.tsx` and `__tests__/FinalScore.test.tsx`.
-- [ ] 3.3 Verify lock-run control only reflects server-confirmed state (no optimistic flip) against the `headJudge.test.tsx` case "only shows the run locked once the server confirms it, not on click".
-- [ ] 3.4 Verify DNS-blocked-while-locked behavior (toast error, no emit) against the `headJudge.test.tsx` case "refuses to set DNS while the run is locked".
+- [ ] 3.1 Verify per-judge live move/bonus display and mean-score calculation against `Webapp/src/components/roles/chiefJudge/chiefJudge.tsx` and `Webapp/src/components/roles/chiefJudge/__tests__/chiefJudge.test.tsx`; run `npm test -- chiefJudge.test`.
+- [ ] 3.2 Verify DNS display ("DNS" instead of a number) against `Webapp/src/components/roles/chiefJudge/FinalScore.tsx` and `__tests__/FinalScore.test.tsx`.
+- [ ] 3.3 Verify lock-run control only reflects server-confirmed state (no optimistic flip) against the `chiefJudge.test.tsx` case "only shows the run locked once the server confirms it, not on click".
+- [ ] 3.4 Verify DNS-blocked-while-locked behavior (toast error, no emit) against the `chiefJudge.test.tsx` case "refuses to set DNS while the run is locked".
 
 ## 4. Backend endpoints and real-time channels
 
 - [ ] 4.1 Verify `/addUpdateAthleteScore` persists and broadcasts on `/current_scores` against `Server/app/scoring/customScoringEndpoints.py::update_athlete_score` and `Server/app/scoring/tests/test_customScoringEndpoints.py::test_update_athlete_score_persists_and_broadcasts`; run `uv run python -m pytest app/scoring/tests/test_customScoringEndpoints.py` in `Server/`.
 - [ ] 4.2 Verify a locked run rejects score submission against `_persist_athlete_score`'s `UpdatingLockedRunError` path and `check_run_is_locked`'s unit tests. No end-to-end test currently exercises the rejected-submission HTTP response directly — note this gap for the reviewer rather than asserting more than the code shows.
 - [ ] 4.3 Verify `/run_status` persists and broadcasts to every subscriber against `on_run_status` in `customScoringEndpoints.py` and `test_on_run_status_persists_and_broadcasts`.
-- [ ] 4.4 Verify WebSocket-only transport for `/run_status` and `/current_scores` against `Webapp/src/components/roles/headJudge/WebSocketConnections.ts` and `__tests__/WebSocketConnections.test.ts`.
+- [ ] 4.4 Verify WebSocket-only transport for `/run_status` and `/current_scores` against `Webapp/src/components/roles/chiefJudge/WebSocketConnections.ts` and `__tests__/WebSocketConnections.test.ts`.
 
 ## 5. Cross-capability consistency
 

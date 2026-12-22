@@ -21,5 +21,5 @@ AEMS has four existing capability specs, and all four describe backend/domain lo
 
 ## Impact
 
-- Affected code: none (documentation only). Referenced source: `Webapp/src/components/arena/arena.tsx`, `liveTimerArena.tsx`, `arenaTheme.tsx`, `Webapp/src/components/roles/headJudge/LiveTimer.tsx`, `Webapp/src/redux/services/streamingApi.ts`, `Webapp/src/components/broadcast/Cards/*`, `Webapp/src/components/broadcast/SlidingModal.tsx`, `Webapp/src/components/broadcast/useSyncOverlaySelectionState.ts`.
+- Affected code: none (documentation only). Referenced source: `Webapp/src/components/arena/arena.tsx`, `liveTimerArena.tsx`, `arenaTheme.tsx`, `Webapp/src/components/roles/chiefJudge/LiveTimer.tsx`, `Webapp/src/redux/services/streamingApi.ts`, `Webapp/src/components/broadcast/Cards/*`, `Webapp/src/components/broadcast/SlidingModal.tsx`, `Webapp/src/components/broadcast/useSyncOverlaySelectionState.ts`.
 - Out of scope: the Timer hardware's own countdown/buzzer logic (covered separately by the in-flight `timer-operation` change) and the broadcast overlay's Pixi.js compositing (a separate capability).
