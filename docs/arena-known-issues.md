@@ -201,25 +201,23 @@ result but not this dependency.
 have working buttons on `/Broadcast/Controller` that currently render nothing,
 because the components behind them are not mounted anywhere:
 
-- `Cards/ICFLogo.tsx` (`SlidingImageCard`, via `SlidingWrapper.tsx`) —
-  `showImageCard`
+- `showImageCard` — its component (`SlidingImageCard`) was removed in #455 as
+  unmounted dead code
 - the `Collapse`-wrapped default exports of `AthleteInfoCard.tsx`,
   `RunCard.tsx` and `LiveRunScore.tsx` — `showLiveRunScore`
 - `Cards/LiveTimer.tsx` — `showTimer` (this is the third node carrying
   `data-testid="final-score"`, see item 5 above)
 
-These read as dead code but are the unmigrated half of the "always-mounted
-Pixi-driven visibility" work noted in `overlay.tsx`. Only
-`Cards/AthleteCardWithAnimation.tsx` is genuinely disposable — it is
-self-documented as an example and referenced by nothing.
+Apart from `showImageCard`, these read as dead code but are the unmigrated
+half of the "always-mounted Pixi-driven visibility" work noted in `overlay.tsx`.
 
 ## R6. `SlidingModal.tsx` latent issues
 
 Restored byte-for-byte from pre-Pixi history and currently used only by
 `arena.tsx`. Carried over unfixed:
 
-- Its props interface is named `SlidingWrapperProps`, colliding with the
-  unrelated `SlidingWrapper.tsx`.
+- Its props interface is named `SlidingWrapperProps`, a leftover from the
+  removed `SlidingWrapper.tsx`.
 - `transform: translate(-50%, -50%)` combined with `top` / `left` at
   `(100 - size) / 2` is arithmetically inconsistent; it only lands correctly
   because MUI `Slide` overwrites the child transform at rest.

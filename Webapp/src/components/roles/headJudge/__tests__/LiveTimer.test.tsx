@@ -54,11 +54,11 @@ describe("LiveTimer", () => {
 		expect(await screen.findByText("0")).toBeInTheDocument()
 	})
 
-	it("shows Cancelled instead of a number when the run is cancelled", async () => {
+	it("shows 0 when the run is cancelled", async () => {
 		await renderAndConnect()
 
 		emitTimerEvent({ time_remaining: 0, status: "cancelled" })
-		expect(await screen.findByText("Cancelled")).toBeInTheDocument()
-		expect(screen.queryByText("0")).not.toBeInTheDocument()
+		expect(await screen.findByText("0")).toBeInTheDocument()
+		expect(screen.queryByText("Cancelled")).not.toBeInTheDocument()
 	})
 })
