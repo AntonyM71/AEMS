@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from db.client import transaction_session_context_manager
-from db.models import AvailableBonuses, AvailableMoves, ScoreSheet
+from db.models import AvailableBonuses, AvailableMoves, BonusRelationship, ScoreSheet
 
 BONUS_ORDER = {"air": 0, "huge": 1, "clean": 2, "superclean": 3, "link": 4, "heli": 5}
 
@@ -34,6 +34,17 @@ def parse_scoresheet_file(contents: str) -> tuple[list[dict], bool]:
     if isinstance(parsed, list):
         return parsed, False
     return parsed["moves"], parsed.get("uses_mystery_multiplier", False)
+
+
+def parse_bonus_relationships(contents: str) -> list[BonusRelationship]:
+    """The file's `bonus_relationships`, as unsaved rows with no scoresheet yet."""
+    parsed = json.loads(contents)
+    declared = {} if isinstance(parsed, list) else parsed.get("bonus_relationships", {})
+    return [
+        BonusRelationship(kind=kind, bonus_name=name, related_bonus_name=related)
+        for kind in ("includes", "excludes")
+        for name, related in declared.get(kind, [])
+    ]
 
 
 def seed_scoresheet(db: Session, scoresheet_name: str, moves_json: str) -> None:
@@ -96,6 +107,11 @@ def seed_scoresheet(db: Session, scoresheet_name: str, moves_json: str) -> None:
         ]
 
         db.bulk_save_objects(bonuses)
+
+    relationships = parse_bonus_relationships(moves_json)
+    for relationship in relationships:
+        relationship.sheet_id = scoresheet_id
+    db.bulk_save_objects(relationships)
 
     db.commit()
 

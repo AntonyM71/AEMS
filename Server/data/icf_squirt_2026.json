@@ -1,5 +1,14 @@
 {
   "uses_mystery_multiplier": true,
+  "bonus_relationships": {
+    "includes": [],
+    "excludes": [
+      [
+        "Clean",
+        "SuperClean"
+      ]
+    ]
+  },
   "moves": [
     {
       "Move": "Spin",

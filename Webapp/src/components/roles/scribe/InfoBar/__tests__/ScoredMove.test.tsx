@@ -1,5 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { EnhancedStore } from "@reduxjs/toolkit"
 import toast from "react-hot-toast"
+import { PydanticBonusRelationship } from "../../../../../redux/services/aemsApi"
+import { RootState } from "../../../../../redux/store"
 import { renderWithProviders } from "../../../../../testUtils"
 import {
 	directionType,
@@ -188,5 +191,100 @@ describe("ScoredMove", () => {
 
 		expect(await screen.findByText("Unknown")).toBeInTheDocument()
 		expect(screen.queryByText("Test Move")).not.toBeInTheDocument()
+	})
+
+	describe("with the scoresheet's bonus relationships", () => {
+		const bonusOnMove = (name: string, score = 10): AvailableBonusType => ({
+			id: `bonus-${name}`,
+			sheet_id: "sheet",
+			move_id: "test-move-1",
+			name,
+			score
+		})
+		const scoredBonus = (name: string): scoredBonusType => ({
+			id: `scored-${name}`,
+			moveId: "scored-move-1",
+			bonusId: `bonus-${name}`
+		})
+		const relationships: PydanticBonusRelationship[] = [
+			{ kind: "includes", bonus_name: "Huge", related_bonus_name: "Air" },
+			{
+				kind: "excludes",
+				bonus_name: "Clean",
+				related_bonus_name: "SuperClean"
+			}
+		]
+
+		const renderMove = async (
+			availableBonuses: AvailableBonusType[],
+			scoredBonuses: scoredBonusType[] = []
+		) => {
+			const view = renderWithProviders(
+				<ScoredMove
+					scoredMove={mockScoredMove}
+					scoredMovesList={mockScoredMovesList}
+					scoredBonuses={scoredBonuses}
+					availableMoves={mockAvailableMoves}
+					availableBonuses={availableBonuses}
+					bonusRelationships={relationships}
+				/>
+			)
+			await screen.findByText("Test Move")
+
+			return view
+		}
+		const tapChip = (name: string) =>
+			fireEvent.click(
+				screen.getByTestId(`scored-remove-scored-move-1-bonus-${name}`)
+			)
+		const scoredBonusIds = (store: EnhancedStore<RootState>) =>
+			store
+				.getState()
+				.score.scoredBonuses.map((b) => b.bonusId)
+				.sort()
+
+		it("tapping Huge also scores Air", async () => {
+			const { store } = await renderMove([
+				bonusOnMove("Air"),
+				bonusOnMove("Huge")
+			])
+
+			tapChip("Huge")
+
+			expect(scoredBonusIds(store)).toEqual(["bonus-Air", "bonus-Huge"])
+		})
+
+		it("tapping Huge on a move whose Air is worth 0 scores only Huge", async () => {
+			const { store } = await renderMove([
+				bonusOnMove("Air", 0),
+				bonusOnMove("Huge")
+			])
+
+			tapChip("Huge")
+
+			expect(scoredBonusIds(store)).toEqual(["bonus-Huge"])
+		})
+
+		it("tapping Clean replaces SuperClean", async () => {
+			const { store } = await renderMove(
+				[bonusOnMove("Clean"), bonusOnMove("SuperClean")],
+				[scoredBonus("SuperClean")]
+			)
+
+			tapChip("Clean")
+
+			expect(scoredBonusIds(store)).toEqual(["bonus-Clean"])
+		})
+
+		it("removing Huge keeps Air", async () => {
+			const { store } = await renderMove(
+				[bonusOnMove("Air"), bonusOnMove("Huge")],
+				[scoredBonus("Air"), scoredBonus("Huge")]
+			)
+
+			tapChip("Huge")
+
+			expect(scoredBonusIds(store)).toEqual(["bonus-Air"])
+		})
 	})
 })

@@ -10,7 +10,9 @@ import { v4 } from "uuid"
 import {
 	AvailableMovesResponse,
 	PydanticAvailableMoves,
+	PydanticBonusRelationship,
 	useAddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostMutation,
+	useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery,
 	useGetManyAvailablebonusesGetQuery,
 	useGetManyAvailablemovesGetQuery,
 	useGetManyScoresheetGetQuery
@@ -18,11 +20,47 @@ import {
 import { uniqBy } from "../../utils/collections"
 import { AvailableMoveDirections } from "../roles/scribe/Interfaces"
 import { AddNewMove } from "./AddMove"
+import {
+	BonusRelationships,
+	relationshipsKey,
+	withoutBonus
+} from "./BonusRelationships"
 import { EditDeleteMove } from "./EditDeleteMove"
 import { MoveData } from "./EditMove"
 import { ScoresheetBuilderHeader } from "./Header"
 
 const SWAP_HIGHLIGHT_MS = 500
+
+const useBonusRelationships = (selectedScoresheet: string) => {
+	const saved =
+		useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery(
+			{ scoresheetId: selectedScoresheet },
+			{ refetchOnMountOrArgChange: true, skip: !selectedScoresheet }
+		)
+	const [relationships, setRelationships] = useState<
+		PydanticBonusRelationship[]
+	>([])
+	useEffect(() => {
+		setRelationships(saved.data ?? [])
+	}, [saved.data])
+
+	const hasUnsavedRelationships =
+		relationshipsKey(relationships) !== relationshipsKey(saved.data ?? [])
+
+	return { saved, relationships, setRelationships, hasUnsavedRelationships }
+}
+
+// A 422 is a rejected relationship set, and its `detail` says why.
+const updateErrorMessage = (error: unknown): string => {
+	const { status, data } = (error ?? {}) as {
+		status?: unknown
+		data?: { detail?: unknown }
+	}
+
+	return status === 422 && typeof data?.detail === "string"
+		? data.detail
+		: "Failed to update scoresheet"
+}
 
 const useUsesMultiplierSetting = (selectedScoresheet: string) => {
 	const scoresheets = useGetManyScoresheetGetQuery(
@@ -83,6 +121,13 @@ export const ScoresheetMoves = ({
 		usesMultiplier,
 		setUsesMultiplier
 	} = useUsesMultiplierSetting(selectedScoresheet)
+
+	const {
+		saved: savedRelationships,
+		relationships,
+		setRelationships,
+		hasUnsavedRelationships
+	} = useBonusRelationships(selectedScoresheet)
 
 	const bonusInfo = useGetManyAvailablebonusesGetQuery(
 		{
@@ -238,6 +283,7 @@ export const ScoresheetMoves = ({
 			uniqueBonusNamesList.filter((b) => b !== deletedBonusName)
 		)
 		setNewBonusInfo(newBonusInfo.filter((b) => b.name !== deletedBonusName))
+		setRelationships(withoutBonus(relationships, deletedBonusName))
 	}
 	useEffect(() => {
 		setNewBonusInfo((prevBonusInfo) => {
@@ -268,6 +314,7 @@ export const ScoresheetMoves = ({
 		!moves.isLoading &&
 		!bonusInfo.isLoading &&
 		(usesMultiplier !== savedUsesMultiplier ||
+			hasUnsavedRelationships ||
 			serialiseScoresheet(
 				newMoves,
 				newBonusInfo,
@@ -297,6 +344,9 @@ export const ScoresheetMoves = ({
 					})),
 					uses_mystery_multiplier: scoresheets.isSuccess
 						? usesMultiplier
+						: undefined,
+					relationships: savedRelationships.isSuccess
+						? relationships
 						: undefined
 				}
 			}).unwrap()
@@ -304,9 +354,9 @@ export const ScoresheetMoves = ({
 			await bonusInfo.refetch()
 			await moves.refetch()
 			await scoresheets.refetch()
-			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			await savedRelationships.refetch()
 		} catch (error) {
-			toast.error("Failed to update scoresheet")
+			toast.error(updateErrorMessage(error))
 		}
 	}
 
@@ -361,6 +411,11 @@ export const ScoresheetMoves = ({
 				/>
 			))}
 			<AddNewMove bonuses={uniqueBonusNamesList} addMove={addNewMove} />
+			<BonusRelationships
+				bonusNames={uniqueBonusNamesList}
+				relationships={relationships}
+				setRelationships={setRelationships}
+			/>
 			<Box
 				sx={{
 					position: "sticky",

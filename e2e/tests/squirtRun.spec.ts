@@ -85,9 +85,10 @@ const heatRunScore = async (request: APIRequestContext, data: TestData) => {
 }
 
 test.describe("squirt scoring", () => {
-	// Split Wheel 50 with Clean, Super Clean and Heli (50 each) = 200, and two
-	// mush holds of 3 s and 2 s at 20 per second = 60 + 40. The judge saw the
-	// paddler chest deep (1.6), so the run is (200 + 100) x 1.6 = 480.
+	// Split Wheel 50 with Super Clean and Heli (50 each) = 150, and two mush
+	// holds of 3 s and 2 s at 20 per second = 60 + 40. The judge saw the
+	// paddler chest deep (1.6), so the run is (150 + 100) x 1.6 = 400. Clean
+	// is left off: it and Super Clean are mutually exclusive.
 	test("a judge's depth multiplies their total, and the multiplied score reaches heat and phase results", async ({
 		request
 	}) => {
@@ -104,7 +105,7 @@ test.describe("squirt scoring", () => {
 				{ id: mushA, move_id: mush, direction: "T", seconds: 3 },
 				{ id: mushB, move_id: mush, direction: "T", seconds: 2 }
 			],
-			bonuses: ["Clean", "SuperClean", "Heli"].map((name) => ({
+			bonuses: ["SuperClean", "Heli"].map((name) => ({
 				id: randomUUID(),
 				move_id: swScored,
 				bonus_id: bonusId(splitWheel, name)
@@ -129,10 +130,10 @@ test.describe("squirt scoring", () => {
 		).toEqual([2, 3])
 
 		const heat = await heatRunScore(request, data)
-		expect(heat.run_scores[0].mean_run_score).toBe(480)
+		expect(heat.run_scores[0].mean_run_score).toBe(400)
 		expect(heat.run_scores[0].judge_scores[0].mystery_multiplier).toBe(1.6)
-		// Unmultiplied: the Split Wheel's 200 outranks either mush.
-		expect(heat.highest_scoring_move).toBe(200)
+		// Unmultiplied: the Split Wheel's 150 outranks either mush.
+		expect(heat.highest_scoring_move).toBe(150)
 
 		const phase = await request.get(
 			`${BACKEND_URL}/getPhaseScores/${data.phaseId}`
@@ -141,7 +142,7 @@ test.describe("squirt scoring", () => {
 		const phaseBody = (await phase.json()) as {
 			scores: { total_score: number; ranking: number }[]
 		}
-		expect(phaseBody.scores[0]).toMatchObject({ total_score: 480, ranking: 1 })
+		expect(phaseBody.scores[0]).toMatchObject({ total_score: 400, ranking: 1 })
 	})
 
 	test("clearing the depth drops the multiplier from the next result", async ({
@@ -434,7 +435,7 @@ test.describe("squirt scoring", () => {
 			.locator(".MuiPaper-root")
 			.filter({ hasText: "Split Wheel" })
 			.first()
-		for (const chip of ["C", "SC", "H"]) {
+		for (const chip of ["SC", "H"]) {
 			await splitWheelRow.getByText(chip, { exact: true }).click()
 		}
 
@@ -471,11 +472,11 @@ test.describe("squirt scoring", () => {
 
 		await page.getByTestId("depth-1.6").click()
 
-		await expect(page.getByText("480.00")).toBeVisible()
-		await expect(page.getByText("300 × 1.6")).toBeVisible()
+		await expect(page.getByText("400.00")).toBeVisible()
+		await expect(page.getByText("250 × 1.6")).toBeVisible()
 		await expect
 			.poll(async () => (await heatRunScore(request, data)).run_scores[0]?.mean_run_score)
-			.toBe(480)
+			.toBe(400)
 	})
 })
 

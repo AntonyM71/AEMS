@@ -11,7 +11,8 @@ from unittest.mock import MagicMock
 
 from sqlalchemy.orm import Session
 
-from db.models import AvailableBonuses, AvailableMoves, ScoreSheet
+from app.scoresheetEndpoints import PydanticBonusRelationship, relationship_errors
+from db.models import AvailableBonuses, AvailableMoves, BonusRelationship, ScoreSheet
 from scripts.seed_scoresheets import parse_scoresheet_file, seed_scoresheet
 
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
@@ -128,3 +129,45 @@ def test_only_the_squirt_scoresheet_uses_the_mystery_multiplier() -> None:
 
     assert squirt_flag is True
     assert _saved(mock_db, ScoreSheet)[0].uses_mystery_multiplier is False
+
+
+def _seeded_relationships(data_file: Path) -> tuple[set[tuple[str, str, str]], set]:
+    mock_db = MagicMock(spec=Session)
+    mock_db.query.return_value.filter.return_value.one_or_none.return_value = None
+
+    seed_scoresheet(mock_db, data_file.stem, data_file.read_text())
+
+    sheet_id = _saved(mock_db, ScoreSheet)[0].id
+    rows = _saved(mock_db, BonusRelationship)
+    assert all(r.sheet_id == sheet_id for r in rows)
+    bonus_names = {b.name for b in _saved(mock_db, AvailableBonuses)}
+    return {(r.kind, r.bonus_name, r.related_bonus_name) for r in rows}, bonus_names
+
+
+def test_surface_scoresheets_seed_huge_includes_air_and_clean_excludes_superclean() -> (
+    None
+):
+    for name in ("icf_2020", "icf_2025", "icf_2026", "nfl"):
+        relationships, _names = _seeded_relationships(DATA_DIR / f"{name}.json")
+        assert relationships == {
+            ("includes", "Huge", "Air"),
+            ("excludes", "Clean", "SuperClean"),
+        }, name
+
+
+def test_squirt_scoresheet_seeds_only_the_clean_superclean_exclusion() -> None:
+    relationships, _names = _seeded_relationships(DATA_DIR / "icf_squirt_2026.json")
+
+    assert relationships == {("excludes", "Clean", "SuperClean")}
+
+
+def test_every_seeded_scoresheet_has_relationships_the_server_would_accept() -> None:
+    for data_file in DATA_DIR.glob("*.json"):
+        relationships, bonus_names = _seeded_relationships(data_file)
+        pydantic = [
+            PydanticBonusRelationship(
+                kind=kind, bonus_name=name, related_bonus_name=related
+            )
+            for kind, name, related in relationships
+        ]
+        assert relationship_errors(bonus_names, pydantic) == [], data_file.name
