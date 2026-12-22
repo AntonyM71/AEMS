@@ -35,7 +35,7 @@ device management.
 - Collapses tap bursts into one submission and ends the retry storm
 - Narrows the race window instead of closing it
 - Loses a genuinely dropped final write with no recovery, which is the exposure that matters:
-  once the head judge locks the run, nothing resends the state
+  once the chief judge locks the run, nothing resends the state
 
 ### 2. Order by the Submitted Move and Bonus Identifiers
 
@@ -115,7 +115,7 @@ the watermark there would avoid a new record entirely.
 - Adding the judge to the run status contradicts the uniqueness this change introduces, and
   breaks did-not-start scoring, which builds one run from each status row and would see one
   per judge
-- Wrong lifecycle: a run status exists only once the head judge locks the run or marks it
+- Wrong lifecycle: a run status exists only once the chief judge locks the run or marks it
   did-not-start, which happens after the scoring it would have to order
 
 ### 8. A Server-Stamped Time-Ordered Identifier Compared Against a Watermark (Chosen Option)

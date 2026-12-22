@@ -8,7 +8,7 @@ The production compose stack defines healthchecks for its services, but Docker E
 
 ### 1. Show health in the webapp
 
-Poll the server's health endpoint from the head judge and admin screens and show a banner when it fails. This tells someone at the venue that something is wrong, but it still needs them to work out what to restart and how. It remains a reasonable follow-up.
+Poll the server's health endpoint from the chief judge and admin screens and show a banner when it fails. This tells someone at the venue that something is wrong, but it still needs them to work out what to restart and how. It remains a reasonable follow-up.
 
 ### 2. Run under Docker Swarm
 

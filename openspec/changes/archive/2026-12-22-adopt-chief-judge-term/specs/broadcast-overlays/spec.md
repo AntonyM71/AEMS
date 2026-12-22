@@ -3,7 +3,7 @@
 ### Requirement: The live score card shows DNS for a did-not-start run
 The live run score display SHALL show "DNS" instead of a numeric score when the run status for the displayed athlete's run is marked `did_not_start`.
 
-#### Scenario: Head judge marks the run as did-not-start
+#### Scenario: Chief judge marks the run as did-not-start
 - **WHEN** a run-status update for the currently displayed athlete's run sets `did_not_start` true
 - **THEN** the live score display changes from a numeric value to "DNS"
 
@@ -22,8 +22,8 @@ The phase results table SHALL show, for each run in the phase, the run's score t
 - **WHEN** the chief judge locks an athlete's run that no judge recorded a move for
 - **THEN** that run's cell shows "0.00"
 
-### Requirement: The controller offers a Follow head judge mode
-The overlay controller SHALL offer a switch between Manual mode and Follow chief judge mode, with Manual as the default, and SHALL carry the chosen mode in the emitted broadcast_control state as `followHeadJudge`.
+### Requirement: The controller offers a Follow chief judge mode
+The overlay controller SHALL offer a switch between Manual mode and Follow chief judge mode, with Manual as the default, and SHALL carry the chosen mode in the emitted broadcast_control state as `followChiefJudge`.
 
 In Follow chief judge mode, the controller SHALL:
 - disable its competition, heat, paddler, and run pickers, leaving the event and phase pickers usable;
@@ -33,7 +33,7 @@ Switching mode SHALL NOT change any visibility flag.
 
 #### Scenario: Switching to Follow
 - **WHEN** the operator switches the controller to Follow chief judge mode
-- **THEN** the controller emits a broadcast_control state with `followHeadJudge` true and its visibility flags unchanged, and the competition, heat, paddler, and run pickers cannot be used while the event and phase pickers can
+- **THEN** the controller emits a broadcast_control state with `followChiefJudge` true and its visibility flags unchanged, and the competition, heat, paddler, and run pickers cannot be used while the event and phase pickers can
 
 #### Scenario: The info message names the followed athlete
 - **WHEN** the controller is in Follow chief judge mode and the chief judge is on an athlete's second run
@@ -41,37 +41,37 @@ Switching mode SHALL NOT change any visibility flag.
 
 #### Scenario: Switching back to Manual
 - **WHEN** the operator switches the controller from Follow chief judge mode back to Manual
-- **THEN** the controller emits a broadcast_control state with `followHeadJudge` false, the info message disappears, and every picker is usable again
+- **THEN** the controller emits a broadcast_control state with `followChiefJudge` false, the info message disappears, and every picker is usable again
 
-### Requirement: Display pages follow the head judge's position when told to
-When the most recent broadcast_control state has `followHeadJudge` true, the arena and broadcast overlay pages SHALL take the competition, heat, athlete, and run they display from the most recent position published on `/head_judge_selection`. They SHALL take everything else, including the event, phase, and visibility flags, from the broadcast_control state.
+### Requirement: Display pages follow the chief judge's position when told to
+When the most recent broadcast_control state has `followChiefJudge` true, the arena and broadcast overlay pages SHALL take the competition, heat, athlete, and run they display from the most recent position published on `/chief_judge_selection`. They SHALL take everything else, including the event, phase, and visibility flags, from the broadcast_control state.
 
-Until a chief judge position has been received, they SHALL use the broadcast_control state's own selection. When `followHeadJudge` is false, they SHALL ignore the chief judge's position entirely.
+Until a chief judge position has been received, they SHALL use the broadcast_control state's own selection. When `followChiefJudge` is false, they SHALL ignore the chief judge's position entirely.
 
 On entering follow, a display page SHALL request the chief judge's current position, so that it does not wait for the chief judge's next change.
 
-#### Scenario: Head judge steps to the next paddler while followed
-- **WHEN** `followHeadJudge` is true and the chief judge steps to the next paddler
+#### Scenario: Chief judge steps to the next paddler while followed
+- **WHEN** `followChiefJudge` is true and the chief judge steps to the next paddler
 - **THEN** the arena page shows that paddler's surname, without the controller emitting anything
 
-#### Scenario: Heat summary follows the head judge's heat
-- **WHEN** `followHeadJudge` is true, `showHeatSummary` is true, and the chief judge moves to a different heat
+#### Scenario: Heat summary follows the chief judge's heat
+- **WHEN** `followChiefJudge` is true, `showHeatSummary` is true, and the chief judge moves to a different heat
 - **THEN** the arena's heat summary shows the chief judge's new heat
 
 #### Scenario: Phase results stay with the operator
-- **WHEN** `followHeadJudge` is true and `showPhaseResults` is true
+- **WHEN** `followChiefJudge` is true and `showPhaseResults` is true
 - **THEN** the arena's phase results show the phase selected on the controller, regardless of the chief judge's selection
 
-#### Scenario: Head judge changes paddler while in Manual mode
-- **WHEN** `followHeadJudge` is false and the chief judge steps to a different paddler
+#### Scenario: Chief judge changes paddler while in Manual mode
+- **WHEN** `followChiefJudge` is false and the chief judge steps to a different paddler
 - **THEN** the arena page keeps showing the athlete from the broadcast_control state
 
-#### Scenario: Follow switched on with no head judge position yet
-- **WHEN** `followHeadJudge` becomes true and no chief judge screen is open
+#### Scenario: Follow switched on with no chief judge position yet
+- **WHEN** `followChiefJudge` becomes true and no chief judge screen is open
 - **THEN** the arena page keeps showing the broadcast_control state's athlete
 
-#### Scenario: Follow switched on while a head judge is already on an athlete
-- **WHEN** a chief judge screen is open on an athlete and `followHeadJudge` becomes true
+#### Scenario: Follow switched on while a chief judge is already on an athlete
+- **WHEN** a chief judge screen is open on an athlete and `followChiefJudge` becomes true
 - **THEN** the arena page requests the chief judge's position and shows that athlete, without the chief judge changing anything
 
 ### Requirement: Display pages recover the current control state on connect
@@ -79,7 +79,7 @@ Every client that subscribes to the broadcast control stream SHALL request the c
 
 #### Scenario: Arena page reloads while the controller sits idle in Follow mode
 - **WHEN** the controller is idle in Follow chief judge mode, a chief judge screen is on an athlete, and the arena page is reloaded
-- **THEN** the arena page recovers `followHeadJudge` from the controller, requests the chief judge's position, and shows the chief judge's athlete
+- **THEN** the arena page recovers `followChiefJudge` from the controller, requests the chief judge's position, and shows the chief judge's athlete
 
 #### Scenario: Arena page reloads while the controller sits idle in Manual mode
 - **WHEN** the controller has an athlete selected in Manual mode and is idle, and the arena page is reloaded
@@ -155,7 +155,7 @@ The arena SHALL NOT show the tower.
 - **WHEN** a phase counts the best 2 of 3 runs and an athlete's locked runs scored 300.00, 500.00 and 400.00
 - **THEN** the athlete's total on the tower is 900.00
 
-#### Scenario: Follow head judge mode
+#### Scenario: Follow chief judge mode
 - **WHEN** the controller is in Follow chief judge mode and the chief judge moves to a heat in a different phase
 - **THEN** the tower keeps showing the phase selected on the controller
 

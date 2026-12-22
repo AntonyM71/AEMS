@@ -76,7 +76,7 @@ The arena page SHALL render the current athlete's info, run number, and live run
 ### Requirement: The live score card shows DNS for a did-not-start run
 The live run score display SHALL show "DNS" instead of a numeric score when the run status for the displayed athlete's run is marked `did_not_start`.
 
-#### Scenario: Head judge marks the run as did-not-start
+#### Scenario: Chief judge marks the run as did-not-start
 - **WHEN** a run-status update for the currently displayed athlete's run sets `did_not_start` true
 - **THEN** the live score display changes from a numeric value to "DNS"
 

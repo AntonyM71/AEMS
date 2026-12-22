@@ -19,7 +19,7 @@ Run `socket_app` on one worker and the REST API on several. Socket.IO would neve
 
 ### 3. WebSocket-only transport + Redis-backed client manager (Chosen Option)
 
-Drop the HTTP long-polling handshake entirely (`transports: ["websocket"]` on every client: `Webapp/src/components/roles/headJudge/WebSocketConnections.ts`, `Timer/src/timer.py`). A WebSocket connection stays on the worker that accepted it for its whole life, so no Engine.IO session state ever needs to be shared. `socketio.AsyncRedisManager` then fans each `emit` out to every worker via a Redis pub/sub channel — the job Redis is actually suited to.
+Drop the HTTP long-polling handshake entirely (`transports: ["websocket"]` on every client: `Webapp/src/components/roles/chiefJudge/WebSocketConnections.ts`, `Timer/src/timer.py`). A WebSocket connection stays on the worker that accepted it for its whole life, so no Engine.IO session state ever needs to be shared. `socketio.AsyncRedisManager` then fans each `emit` out to every worker via a Redis pub/sub channel — the job Redis is actually suited to.
 
 ## Decision:
 

@@ -49,7 +49,7 @@ _Avoid_: Judge (when you mean the person at the screen)
 
 **Chief Judge**:
 The person who oversees the Judges and moderates them. Uses a live view of every Judge's scoring to spot differences between Judges and check each one is intentional, not a slip.
-_Avoid_: Head judge, moderator
+_Avoid_: moderator
 
 **Depth**:
 How far under water a squirt Athlete went in a Run, as a Judge reads it on the rulebook scale from "full boat under" to "head under". Squirt events only.

@@ -134,7 +134,7 @@ file written in 2.1 so the two cannot drift.
 
 ## 7. Chief judge and scoresheet builder
 
-- [x] 7.1 In `headJudge.tsx`, read `mystery_multiplier` from the stream payload, pass it to
+- [x] 7.1 In `chiefJudge.tsx`, read `mystery_multiplier` from the stream payload, pass it to
       `calculateSingleJudgeRunScore`, and show the depth beside each judge's total when the sheet
       is flagged. Verify a chief judge test streams two judges at 1.4 and 1.8 and shows both depths
       with multiplied totals
@@ -257,7 +257,7 @@ behaviour.
       failed submission keeps the chosen depth on screen and the next successful submission
       carries it. In `MoveCard.test.tsx`: holding Space for 2 seconds and releasing it adds a 2
       second instance, and a key repeat does not restart the hold. Verify all pass
-- [x] 11.5 Chief judge and broadcast [D3, D5]. In `headJudge.test.tsx`: opening the screen on a
+- [x] 11.5 Chief judge and broadcast [D3, D5]. In `chiefJudge.test.tsx`: opening the screen on a
       run where judges 1 and 2 already have depths 1.4 and 1.8 (loaded, not streamed) shows both
       depths and the multiplied totals. Add a test for `LiveRunScore` that a judge's streamed
       moves with a depth produce the multiplied total in the overlay. Verify both pass

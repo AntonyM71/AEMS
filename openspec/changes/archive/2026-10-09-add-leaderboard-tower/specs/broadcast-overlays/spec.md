@@ -54,9 +54,9 @@ Changing a tower setting SHALL NOT change any visibility flag. A setting changed
 - **THEN** the emitted control state carries 10 places through and the tower draws its cut line below 10th place
 
 ### Requirement: The leaderboard tower ranks the selected phase on final runs
-While `showLeaderboardTower` is true, the broadcast overlay SHALL show a leaderboard tower for the phase selected on the controller. In Follow head judge mode, it SHALL still use the controller's phase, as phase results do.
+While `showLeaderboardTower` is true, the broadcast overlay SHALL show a leaderboard tower for the phase selected on the controller. In Follow chief judge mode, it SHALL still use the controller's phase, as phase results do.
 
-A run SHALL count once the head judge locks it or marks it did-not-start, as in the athlete overview. An athlete's total SHALL be the sum of their best final run scores, up to the phase's number of scoring runs, with a did-not-start run counting as zero. The tower SHALL list only athletes with at least one final run that isn't did-not-start. It SHALL order them by total, highest first. Athletes with equal totals SHALL be listed in the order of the server's phase results. Places SHALL run 1, 2, 3 and so on down the list.
+A run SHALL count once the chief judge locks it or marks it did-not-start, as in the athlete overview. An athlete's total SHALL be the sum of their best final run scores, up to the phase's number of scoring runs, with a did-not-start run counting as zero. The tower SHALL list only athletes with at least one final run that isn't did-not-start. It SHALL order them by total, highest first. Athletes with equal totals SHALL be listed in the order of the server's phase results. Places SHALL run 1, 2, 3 and so on down the list.
 
 The tower SHALL have a header with the event name, the phase name, and the number of athletes listed over the number entered in the phase, as "26/32". Each row SHALL show the place, the athlete's bib, their upper-cased surname, and their gap to the leader. The gap SHALL be the athlete's total minus the leader's, with a minus sign and two decimal places, as "−44.33". The leader's row SHALL show "Leader" in place of a gap.
 
@@ -78,8 +78,8 @@ The arena SHALL NOT show the tower.
 - **WHEN** a phase counts the best 2 of 3 runs and an athlete's locked runs scored 300.00, 500.00 and 400.00
 - **THEN** the athlete's total on the tower is 900.00
 
-#### Scenario: Follow head judge mode
-- **WHEN** the controller is in Follow head judge mode and the head judge moves to a heat in a different phase
+#### Scenario: Follow chief judge mode
+- **WHEN** the controller is in Follow chief judge mode and the chief judge moves to a heat in a different phase
 - **THEN** the tower keeps showing the phase selected on the controller
 
 ### Requirement: The leaderboard tower runs down the right edge of the frame
@@ -147,7 +147,7 @@ Both styles SHALL give each row the same size and place, so switching style SHAL
 - **THEN** the window keeps showing its second set of rows in the new style
 
 ### Requirement: The leaderboard tower climbs a newly scored athlete up the board
-While the tower is on air and "Climb on new scores" is on, a climb SHALL play when the head judge locks a run for an athlete in the tower's phase that moves that athlete up the board. This includes an athlete appearing on the board for the first time. During a climb, the tower SHALL:
+While the tower is on air and "Climb on new scores" is on, a climb SHALL play when the chief judge locks a run for an athlete in the tower's phase that moves that athlete up the board. This includes an athlete appearing on the board for the first time. During a climb, the tower SHALL:
 1. show one continuous run of places around the athlete, in place of the pinned and rotating layout;
 2. highlight the athlete's row at their old place, or below the last athlete if they are new to the board;
 3. pull the row inwards, with a callout beside it showing the athlete's full name, "Run n" for the locked run, and that run's score;
@@ -159,7 +159,7 @@ While the tower is on air and "Climb on new scores" is on, a climb SHALL play wh
 A lock that does not move the athlete up SHALL update the tower in place with no climb. So SHALL a did-not-start, a run being unlocked, any lock while "Climb on new scores" is off, and any lock while reduced motion is requested. A lock that arrives during a climb SHALL play its own climb, if it earns one, after the current climb finishes. When one reload of the scores covers several locks, only the last of them SHALL climb; the others SHALL update in place.
 
 #### Scenario: A new athlete enters the bubble
-- **WHEN** places through is 10, 26 athletes are on the board, and the head judge locks the first run of an athlete not yet on the board, scoring enough for 9th
+- **WHEN** places through is 10, 26 athletes are on the board, and the chief judge locks the first run of an athlete not yet on the board, scoring enough for 9th
 - **THEN** the athlete's row starts below 26th place and climbs one place at a time to 9th, with a callout showing their full name, "Run 1" and the run's score
 - **AND** the athlete who was 10th, and so moves to 11th, is marked as pushed below the line
 
@@ -168,11 +168,11 @@ A lock that does not move the athlete up SHALL update the tower in place with no
 - **THEN** their row climbs from 15th to 4th, and the callout shows "Run 2" and that run's score
 
 #### Scenario: A lock that doesn't move the athlete up
-- **WHEN** the head judge locks a run that leaves the athlete's total unchanged
+- **WHEN** the chief judge locks a run that leaves the athlete's total unchanged
 - **THEN** the tower plays no climb
 
 #### Scenario: Climb switched off
-- **WHEN** "Climb on new scores" is off and the head judge locks a run that moves an athlete from 15th to 4th
+- **WHEN** "Climb on new scores" is off and the chief judge locks a run that moves an athlete from 15th to 4th
 - **THEN** the tower redraws with the athlete in 4th and plays no climb
 
 #### Scenario: Two locks in quick succession
@@ -180,22 +180,22 @@ A lock that does not move the athlete up SHALL update the tower in place with no
 - **THEN** the second climb starts after the first has finished
 
 #### Scenario: Two locks within a second
-- **WHEN** the head judge locks two runs that each move their athlete up, within one second of each other
+- **WHEN** the chief judge locks two runs that each move their athlete up, within one second of each other
 - **THEN** only the athlete whose run was locked second climbs, and the other athlete appears in their new place
 
 ### Requirement: The leaderboard tower updates as runs become final
 The tower SHALL update when a lock, did-not-start or unlock is broadcast for any athlete in its phase, without the operator reloading the page or re-showing the tower. Broadcasts that arrive within about a second of each other SHALL be handled with one reload of the phase's scores. The tower SHALL also reload the scores each time its connection for run broadcasts is re-established, so that a broadcast missed while it was disconnected is still caught. It SHALL NOT otherwise reload the scores on a timer.
 
 #### Scenario: Run marked did-not-start
-- **WHEN** the head judge marks an athlete's run did-not-start while the tower is on air
+- **WHEN** the chief judge marks an athlete's run did-not-start while the tower is on air
 - **THEN** the tower redraws with that run counting as zero, without a reload
 
 #### Scenario: Run unlocked
-- **WHEN** the head judge unlocks a run that was on the tower
+- **WHEN** the chief judge unlocks a run that was on the tower
 - **THEN** the tower redraws without that run's score, without a reload
 
 #### Scenario: Several locks at once
-- **WHEN** the head judge locks three runs in the tower's phase within one second
+- **WHEN** the chief judge locks three runs in the tower's phase within one second
 - **THEN** the tower reloads the phase's scores once and redraws with all three
 
 #### Scenario: Reconnecting after a missed lock

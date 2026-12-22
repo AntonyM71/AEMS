@@ -21,5 +21,5 @@ without noticing. Nothing on the scribe screen says the chief judge has moved on
 
 ## Impact
 
-- **Webapp**: a new `HeadJudgeMismatchBanner` in `components/roles/scribe/`, rendered by `Scribe.tsx`.
-- **Server / API contract**: none. It reuses the existing `head_judge_selection` channel.
+- **Webapp**: a new `ChiefJudgeMismatchBanner` in `components/roles/scribe/`, rendered by `Scribe.tsx`.
+- **Server / API contract**: none. It reuses the existing `chief_judge_selection` channel.

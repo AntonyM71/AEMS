@@ -24,7 +24,7 @@ These diagrams cover the first two; component- and code-level detail lives in th
 ```mermaid
 C4Context
     Person(admin, "Competition Admin", "Manages events and uploads participant data")
-    Person(headJudge, "Chief Judge", "Reviews and oversees scoring")
+    Person(chiefJudge, "Chief Judge", "Reviews and oversees scoring")
     Person(judge, "Judge", "Inputs scores for athletes")
     Person(athlete, "Athlete", "Views results and PDF outputs")
 
@@ -35,7 +35,7 @@ C4Context
 
     Rel(admin, aems, "Manages competitions and uploads CSV data using")
     Rel(judge, aems, "Inputs scores using")
-    Rel(aems, headJudge, "Provides judges' scores to")
+    Rel(aems, chiefJudge, "Provides judges' scores to")
     Rel(aems, athlete, "Generates PDF outputs for")
     Rel(registration, aems, "Provides initial athlete & event data to", "CSV")
     Rel(aems, broadcastMgmt, "Provides broadcast overlay data to")
