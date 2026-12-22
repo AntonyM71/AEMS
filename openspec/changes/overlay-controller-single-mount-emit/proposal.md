@@ -2,7 +2,7 @@
 
 ## Why
 
-The overlay controller sends its `broadcast_control` state several times when it mounts (#527). In a real browser it sends the same state three times as soon as its socket connects, then once more about 50 ms later. The extra sends come from the controller's effect re-running on early state settling, on the request-count socket's own `connect`, and on the controller's own state request, which the server relays back to it. Every subscriber receives each redundant broadcast on every controller mount.
+The overlay controller sends its `broadcast_control` state several times when it mounts (#527). In a real browser it sends the same state three times as soon as its socket connects, then once more about 100 ms later. The extra sends come from the controller's effect re-running on early state settling, on the request-count socket's own `connect`, and on the controller's own state request, which the server relays back to it. Every subscriber receives each redundant broadcast on every controller mount.
 
 ## What Changes
 
