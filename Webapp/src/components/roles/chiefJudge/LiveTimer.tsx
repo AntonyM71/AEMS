@@ -10,9 +10,7 @@ export const LiveTimerLogic = ({ textSize = "h5" }: { textSize?: Variant }) => {
 
 	return (
 		<Typography variant={textSize} className={dataClassName}>
-			{data?.status === "cancelled"
-				? "Cancelled"
-				: Math.round(data?.time_remaining ?? 0)}
+			{Math.round(data?.time_remaining ?? 0)}
 		</Typography>
 	)
 }

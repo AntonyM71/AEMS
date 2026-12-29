@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.competition_management.pdfEndpoints import (
+    create_pdf_response,
     heat_pdf,
     heat_results_pdf,
     phase_pdf,
@@ -18,6 +19,11 @@ from app.scoring.scoring_logic import (
     RunScores,
 )
 from db.models import Competition, Event, Heat, Phase
+
+
+@pytest.fixture(autouse=True)
+def no_stored_images(mock_db_session: MagicMock) -> None:
+    mock_db_session.get.return_value = None
 
 
 @pytest.fixture
@@ -62,9 +68,9 @@ def mock_phase() -> MagicMock:
 
 @pytest.fixture
 def mock_heat() -> MagicMock:
-    return MagicMock(
-        spec=Heat, id=uuid.uuid4(), name="Test Heat", competition_id=uuid.uuid4()
-    )
+    heat = MagicMock(spec=Heat, id=uuid.uuid4(), competition_id=uuid.uuid4())
+    heat.name = "Test Heat"
+    return heat
 
 
 def test_phase_pdf_success(
@@ -94,13 +100,10 @@ def test_phase_pdf_success(
         assert response.media_type == "application/pdf", (
             f"phase_pdf should return application/pdf, got {response.media_type}"
         )
-        expected_filename = "Test_Competition_Test_Event_Test_Phase.pdf"
-        assert (
-            response.headers["Content-Disposition"]
-            == f"attachment; filename={expected_filename}"
-        ), (
-            f"Content-Disposition should be 'attachment; filename={expected_filename}', "
-            f"got {response.headers['Content-Disposition']!r}"
+        assert response.headers["Content-Disposition"] == (
+            'inline; filename="Test Competition - Test Event - Test Phase '
+            "results.pdf\"; filename*=UTF-8''Test%20Competition%20-%20Test%20Event"
+            "%20-%20Test%20Phase%20results.pdf"
         )
 
 
@@ -166,13 +169,9 @@ def test_heat_pdf_success(
     assert response.media_type == "application/pdf", (
         f"heat_pdf should return application/pdf, got {response.media_type}"
     )
-    expected_filename = "Test_Competition_Test_Heat.pdf"
-    assert (
-        response.headers["Content-Disposition"]
-        == f"attachment; filename={expected_filename}"
-    ), (
-        f"Content-Disposition should be 'attachment; filename={expected_filename}', "
-        f"got {response.headers['Content-Disposition']!r}"
+    assert response.headers["Content-Disposition"] == (
+        'inline; filename="Test Competition - Test Heat startlist.pdf"; '
+        "filename*=UTF-8''Test%20Competition%20-%20Test%20Heat%20startlist.pdf"
     )
 
 
@@ -222,13 +221,9 @@ def test_heat_pdf_multiple_heats(
     assert response.media_type == "application/pdf", (
         f"heat_pdf should return application/pdf, got {response.media_type}"
     )
-    expected_filename = "Test_Competition_3_Heats.pdf"
-    assert (
-        response.headers["Content-Disposition"]
-        == f"attachment; filename={expected_filename}"
-    ), (
-        f"3-heat PDF should use count-based filename '{expected_filename}', "
-        f"got {response.headers['Content-Disposition']!r}"
+    assert response.headers["Content-Disposition"] == (
+        'inline; filename="Test Competition - 3 heats startlist.pdf"; '
+        "filename*=UTF-8''Test%20Competition%20-%203%20heats%20startlist.pdf"
     )
 
 
@@ -279,13 +274,8 @@ def test_heat_results_pdf_success(
         assert response.media_type == "application/pdf", (
             f"heat_results_pdf should return application/pdf, got {response.media_type}"
         )
-        assert "Test_Heat" in response.headers["Content-Disposition"], (
-            f"Content-Disposition should include the heat name 'Test_Heat', "
-            f"got {response.headers['Content-Disposition']!r}"
-        )
-        assert "results.pdf" in response.headers["Content-Disposition"], (
-            f"Content-Disposition should include 'results.pdf', "
-            f"got {response.headers['Content-Disposition']!r}"
+        assert response.headers["Content-Disposition"].startswith(
+            'inline; filename="Test Competition - Test Heat results.pdf"'
         )
 
 
@@ -429,8 +419,8 @@ def test_phase_pdf_notes_use_compact_line_height(mock_phase: MagicMock) -> None:
 
 def test_sanitize_filename() -> None:
     """Test filename sanitization with various inputs"""
-    assert sanitize_filename("Test Competition Name") == "Test_Competition_Name", (
-        'Spaces should be converted to underscores: "Test Competition Name" -> "Test_Competition_Name"'
+    assert sanitize_filename("Test Competition Name") == "Test Competition Name", (
+        "Spaces should be kept so saved files read naturally"
     )
 
     assert sanitize_filename("Test<>Competition") == "Test__Competition", (
@@ -447,15 +437,15 @@ def test_sanitize_filename() -> None:
         'All invalid characters should each become an underscore: "Test<>:/\\|?*File" -> "Test________File"'
     )
 
-    assert sanitize_filename("  Test File  ") == "Test_File", (
+    assert sanitize_filename("  Test File  ") == "Test File", (
         'Leading/trailing spaces should be stripped: "  Test File  " -> "Test_File"'
     )
-    assert sanitize_filename("...Test File...") == "Test_File", (
+    assert sanitize_filename("...Test File...") == "Test File", (
         'Leading/trailing dots should be stripped: "...Test File..." -> "Test_File"'
     )
 
     assert (
-        sanitize_filename("Test Event 2024 - Phase 1") == "Test_Event_2024_-_Phase_1"
+        sanitize_filename("Test Event 2024 - Phase 1") == "Test Event 2024 - Phase 1"
     ), (
         'Hyphens and digits should be preserved: "Test Event 2024 - Phase 1" -> "Test_Event_2024_-_Phase_1"'
     )
@@ -480,7 +470,7 @@ def test_sanitize_filename() -> None:
     )
     assert (
         sanitize_filename("Valid\r\nContent-Type: text/html\r\nName")
-        == "ValidContent-Type__text_htmlName"
+        == "ValidContent-Type_ text_htmlName"
     ), (
         "CR/LF header-injection payload should have control chars stripped and "
         "remaining special chars replaced with underscores"
@@ -490,9 +480,9 @@ def test_sanitize_filename() -> None:
         "Semicolon (Content-Disposition parameter separator) should become underscore: "
         '"Test;Filename" -> "Test_Filename"'
     )
-    assert sanitize_filename("heat; type=injection") == "heat__type=injection", (
+    assert sanitize_filename("heat; type=injection") == "heat_ type=injection", (
         "Semicolons and surrounding spaces should become underscores: "
-        '"heat; type=injection" -> "heat__type=injection"'
+        '"heat; type=injection" -> "heat_ type=injection"'
     )
     assert sanitize_filename("Test,Filename") == "Test_Filename", (
         "Comma (HTTP header-value separator) should become underscore: "
@@ -660,3 +650,11 @@ def test_phase_results_pdf_prints_the_multiplied_run_score_for_a_squirt_run(
     assert b"(80.0)" in printed
     assert b"(80.00)" in printed
     assert b"(50.0)" not in printed
+
+
+def test_pdf_response_filename_is_header_safe_for_non_ascii() -> None:
+    response = create_pdf_response(MagicMock(output=lambda: b"%PDF"), "Café/Open.pdf")
+
+    assert response.headers["Content-Disposition"] == (
+        "inline; filename=\"Caf__Open.pdf\"; filename*=UTF-8''Caf%C3%A9_Open.pdf"
+    )

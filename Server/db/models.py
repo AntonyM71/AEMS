@@ -6,6 +6,7 @@ from sqlalchemy import (
     Column,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     UniqueConstraint,
@@ -294,6 +295,16 @@ class RunUpdate(Base):
     judge_id = Column(String, primary_key=True)
     request_id = Column(UUID(as_uuid=True), nullable=False)
     schema = "public"
+
+
+class CompetitionImage(Base):
+    __tablename__ = "competitionImage"
+    competition_id = Column(
+        UUID(as_uuid=True), ForeignKey(FK_COMPETITION_ID), primary_key=True
+    )
+    kind = Column(String, primary_key=True)
+    content = Column(LargeBinary, nullable=False)
+    content_type = Column(String, nullable=False)
 
 
 class RunMultiplier(Base):

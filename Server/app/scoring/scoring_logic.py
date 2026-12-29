@@ -4,7 +4,7 @@ from operator import attrgetter
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 TIMED_DIRECTION = "T"
 
@@ -42,6 +42,14 @@ class AddUpdateScoredMovesRequest(BaseModel):
             msg = "mystery_multiplier must be a whole tenth from 1.0 to 2.0"
             raise ValueError(msg)
         return value
+
+    @model_validator(mode="after")
+    def _bonuses_must_be_on_submitted_moves(self) -> "AddUpdateScoredMovesRequest":
+        submitted_move_ids = {move.id for move in self.moves}
+        if any(bonus.move_id not in submitted_move_ids for bonus in self.bonuses):
+            msg = "every bonus must be on a move in the same submission"
+            raise ValueError(msg)
+        return self
 
     @field_validator("request_id")
     @classmethod

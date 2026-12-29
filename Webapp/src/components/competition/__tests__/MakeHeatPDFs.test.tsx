@@ -17,27 +17,15 @@ const renderMakeHeatPDFs = () =>
 	})
 
 describe("MakeHeatPDFs", () => {
-	let requestedHeatIds: string[]
-
 	beforeEach(() => {
-		requestedHeatIds = []
-		global.URL.createObjectURL = jest.fn(() => "mock-url")
-		window.open = jest.fn(() => ({ location: { href: "" } } as Window))
+		window.open = jest.fn()
 		server.use(
 			http.get("/api/heat", () =>
 				HttpResponse.json([
 					{ id: "heat-1", name: "Heat 1", competition_id: "1" },
 					{ id: "heat-2", name: "Heat 2", competition_id: "1" }
 				])
-			),
-			http.get("/api/heat_pdf", ({ request }) => {
-				const url = new URL(request.url)
-				requestedHeatIds = url.searchParams.getAll("heat_ids")
-
-				return new HttpResponse(
-					new Blob(["test"], { type: "application/pdf" })
-				)
-			})
+			)
 		)
 	})
 
@@ -63,7 +51,7 @@ describe("MakeHeatPDFs", () => {
 		expect(screen.getAllByRole("checkbox")).toHaveLength(2)
 	})
 
-	it("downloads a PDF for only the selected heats", async () => {
+	it("opens a PDF in a new tab for only the selected heats", async () => {
 		const user = userEvent.setup({ delay: null })
 		renderMakeHeatPDFs()
 
@@ -77,10 +65,13 @@ describe("MakeHeatPDFs", () => {
 		expect(button).toBeEnabled()
 		await user.click(button)
 
-		await waitFor(() => expect(requestedHeatIds).toEqual(["heat-1"]))
+		expect(window.open).toHaveBeenCalledWith(
+			expect.stringMatching(/\/api\/heat_pdf\?heat_ids=heat-1$/),
+			"_blank"
+		)
 	})
 
-	it("downloads a PDF for every selected heat", async () => {
+	it("opens a PDF in a new tab for every selected heat", async () => {
 		const user = userEvent.setup({ delay: null })
 		renderMakeHeatPDFs()
 
@@ -94,8 +85,11 @@ describe("MakeHeatPDFs", () => {
 		})
 		await user.click(button)
 
-		await waitFor(() =>
-			expect(requestedHeatIds).toEqual(["heat-1", "heat-2"])
+		expect(window.open).toHaveBeenCalledWith(
+			expect.stringMatching(
+				/\/api\/heat_pdf\?heat_ids=heat-1&heat_ids=heat-2$/
+			),
+			"_blank"
 		)
 	})
 })

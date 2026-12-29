@@ -208,39 +208,20 @@ describe("HeatSummaryTable", () => {
 		).toBeInTheDocument()
 	})
 
-	it("creates URLs for PDF downloads", async () => {
-		// Mock URL.createObjectURL and window.open
-		const mockCreateObjectURL = jest.fn(() => "mock-url")
-		global.URL.createObjectURL = mockCreateObjectURL
-		const mockWindowOpen = jest.fn()
-		window.open = mockWindowOpen
+	it("opens heat PDFs in new tabs", async () => {
+		window.open = jest.fn()
 
 		renderWithHeatSelected(<HeatSummaryTable />)
 
-		// Mock window.open to return an object with location
-		const mockWindow = { location: { href: "" } }
-		mockWindowOpen.mockReturnValue(mockWindow)
-
-		// Wait for buttons to appear
-		const resultsButton = await screen.findByText("Heat Results PDF")
-		const summaryButton = await screen.findByText("Heat Summary PDF")
-
 		const user = userEvent.setup()
+		await user.click(await screen.findByText("Heat Results PDF"))
+		await user.click(await screen.findByText("Heat Summary PDF"))
 
-		// Click results button and verify
-		await user.click(resultsButton)
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(mockWindowOpen).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
-
-		// Click summary button and verify
-		await user.click(summaryButton)
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(mockWindowOpen).toHaveBeenCalled()
-		expect(mockWindow.location.href).toBe("mock-url")
-
-		// Verify both buttons were clicked
-		expect(mockWindowOpen).toHaveBeenCalledTimes(2)
+		const openMock = window.open as unknown as jest.Mock<void, [string]>
+		const urls = openMock.mock.calls.map(([url]) => url)
+		expect(urls).toHaveLength(2)
+		expect(urls[0]).toMatch(/\/api\/heat_results_pdf\?heat_id=/)
+		expect(urls[1]).toMatch(/\/api\/heat_pdf\?heat_ids=/)
 	})
 })
 

@@ -205,6 +205,27 @@ test.describe("score submission", { tag: "@api" }, () => {
 		expect((await readBack(request, data)).bonuses).toHaveLength(0)
 	})
 
+	// Judges score bonuses only on their own submitted moves. A bonus pointing at
+	// another judge's move or at nothing must be refused, saving none of it.
+	test("a bonus on a move outside the submission is rejected", async ({ request }) => {
+		const data = await setupTestData(request)
+		const withBonus = await fetchMoveWithBonus(request, BACKEND_URL, data.scoresheetId)
+		const move = { id: randomUUID(), move_id: withBonus.moveId, direction: withBonus.direction }
+		const bonusOn = (moveId: string) => ({ id: randomUUID(), bonus_id: withBonus.bonusId, move_id: moveId })
+
+		const otherJudgesMove = { ...move, id: randomUUID() }
+		await submitScore(request, data, [otherJudgesMove], { judgeId: "2" })
+
+		for (const foreignMoveId of [otherJudgesMove.id, randomUUID()]) {
+			const response = await postScore(request, data, [move], { bonuses: [bonusOn(foreignMoveId)] })
+			expect(response.status()).toBe(422)
+		}
+
+		const stored = await readBack(request, data)
+		expect(stored.moves).toHaveLength(0)
+		expect(stored.bonuses).toHaveLength(0)
+	})
+
 	// Clearing every move is an ordinary submission carrying an empty list.
 	test("submitting an empty list clears the judge's moves", async ({
 		request

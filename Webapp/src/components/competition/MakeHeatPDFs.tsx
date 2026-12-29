@@ -87,7 +87,6 @@ const HeatCheckBoxes = () => {
 						<Button
 							variant="contained"
 							disabled={selectedHeats.length === 0}
-							// eslint-disable-next-line @typescript-eslint/no-misused-promises
 							onClick={() =>
 								downloadHeatSummaryPDF(selectedHeats)
 							}

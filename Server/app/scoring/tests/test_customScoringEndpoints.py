@@ -1007,6 +1007,35 @@ def test_a_multiplier_outside_one_to_two_in_tenths_is_rejected(value: float) -> 
         )
 
 
+def _move(move_id: uuid.UUID) -> dict:
+    return {"id": move_id, "move_id": uuid.uuid4(), "direction": "L"}
+
+
+def _bonus(move_id: uuid.UUID) -> dict:
+    return {"id": uuid.uuid4(), "bonus_id": uuid.uuid4(), "move_id": move_id}
+
+
+def test_bonuses_on_the_submitted_moves_are_accepted() -> None:
+    first, second = uuid.uuid4(), uuid.uuid4()
+
+    request = AddUpdateScoredMovesRequest(
+        moves=[_move(first), _move(second)],
+        bonuses=[_bonus(first), _bonus(second)],
+        request_id=_v7(1_700_000_000_000),
+    )
+
+    assert len(request.bonuses) == 2
+
+
+def test_a_bonus_on_a_move_outside_the_submission_is_rejected() -> None:
+    moves = [_move(uuid.uuid4())]
+    bonuses = [_bonus(uuid.uuid4())]
+    request_id = _v7(1_700_000_000_000)
+
+    with pytest.raises(ValueError, match="same submission"):
+        AddUpdateScoredMovesRequest(moves=moves, bonuses=bonuses, request_id=request_id)
+
+
 def _timed_move_request(seconds: int) -> AddUpdateScoredMovesRequest:
     ride = {
         "heat_id": uuid.uuid4(),
