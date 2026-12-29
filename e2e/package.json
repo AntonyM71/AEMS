@@ -10,8 +10,6 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.49.1",
-		"@types/pg": "^8.23.1",
-		"pg": "^8.23.1",
 		"socket.io-client": "^4.8.3"
 	}
 }
