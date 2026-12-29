@@ -43,7 +43,7 @@ uv run ruff format .                              # format
 alembic revision --autogenerate -m "message"      # create a migration after model changes
 python -m scripts.seed_scoresheets               # seed default scoresheets
 ```
-`alembic upgrade head` **must** be run before backend tests or starting the server. Ruff line length is 88; enabled rule sets include ANN (type annotations required), N (naming), UP, B, EM, TRY, PD, ERA (commented-out code). `pytest` runs with coverage by default (`--cov`).
+`alembic upgrade head` **must** be run before backend tests or starting the server. Ruff line length is 88; enabled rule sets include ANN (type annotations required), N (naming), UP, B, EM, TRY, PD, ERA (commented-out code), C901 (McCabe complexity, max 7). `pytest` runs with coverage by default (`--cov`).
 
 ### Webapp (run from [Webapp/](Webapp/))
 ```bash
