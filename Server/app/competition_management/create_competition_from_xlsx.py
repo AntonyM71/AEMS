@@ -352,6 +352,78 @@ def make_random_heats(number_of_heats: int) -> list[str]:
     return heat_list
 
 
+def _skipped_row(row: pd.Series, reason: str) -> dict[str, str]:
+    return {
+        "first_name": row["first_name"],
+        "last_name": row["last_name"],
+        "bib": str(row["bib"]),
+        "reason": reason,
+    }
+
+
+def _post_new_athlete(row: pd.Series, db: Session) -> str:
+    athlete_id = generate_uuid()
+    athlete_data = [
+        {
+            "id": athlete_id,
+            "first_name": row["first_name"],
+            "last_name": row["last_name"],
+            "affiliation": row.get("affiliation", default=None),
+            "bib": str(row["bib"]),
+        }
+    ]
+    post_athlete(athlete_data, db=db)
+    return athlete_id
+
+
+def _unique_heats(
+    competitors_df: pd.DataFrame, *, random_heats: bool, number_of_random_heats: int
+) -> ndarray:
+    if random_heats:
+        return np.array(make_random_heats(number_of_heats=number_of_random_heats))
+    return competitors_df["Heat"].unique()
+
+
+def _create_events_and_phases(
+    event_names: ndarray,
+    *,
+    competition_id: str,
+    scoresheet_id: str,
+    number_of_runs: int,
+    number_of_runs_for_score: int,
+    number_of_judges: int,
+    db: Session,
+) -> dict:
+    event_phase_map = {}
+    for event_name in event_names:
+        event_id = generate_uuid()
+        event_data = [
+            {
+                "name": event_name,
+                "id": str(event_id),
+                "competition_id": competition_id,
+            }
+        ]
+        post_event(event_data, db=db)
+
+        phase_id = generate_uuid()
+        phase_data = [
+            {
+                "name": "Prelim",
+                "id": phase_id,
+                "event_id": event_id,
+                "number_of_runs": number_of_runs,
+                "number_of_runs_for_score": number_of_runs_for_score,
+                "scoresheet": scoresheet_id,
+                "number_of_judges": number_of_judges,
+            }
+        ]
+        post_phase(phase_data, db=db)
+
+        event_phase_map[event_name] = phase_id
+    return event_phase_map
+
+
 def process_competitors_df(
     competitors_df: pd.DataFrame,
     competition_name: str,
@@ -374,44 +446,20 @@ def process_competitors_df(
 
         scoresheet_id = check_scoresheet_exists(scoresheet_name=scoresheet_name, db=db)
 
-        unique_events = competitors_df["Event"].unique()
-        if random_heats:
-            unique_heats = np.array(
-                make_random_heats(number_of_heats=number_of_random_heats)
-            )
-        else:
-            unique_heats = competitors_df["Heat"].unique()
-
-        event_phase_map = {}
-
-        for event_name in unique_events:
-            event_id = generate_uuid()
-            event_data = [
-                {
-                    "name": event_name,
-                    "id": str(event_id),
-                    "competition_id": competition_id,
-                }
-            ]
-
-            post_event(event_data, db=db)
-
-            phase_id = generate_uuid()
-            phase_data = [
-                {
-                    "name": "Prelim",
-                    "id": phase_id,
-                    "event_id": event_id,
-                    "number_of_runs": number_of_runs,
-                    "number_of_runs_for_score": number_of_runs_for_score,
-                    "scoresheet": scoresheet_id,
-                    "number_of_judges": number_of_judges,
-                }
-            ]
-
-            post_phase(phase_data, db=db)
-
-            event_phase_map[event_name] = phase_id
+        unique_heats = _unique_heats(
+            competitors_df,
+            random_heats=random_heats,
+            number_of_random_heats=number_of_random_heats,
+        )
+        event_phase_map = _create_events_and_phases(
+            competitors_df["Event"].unique(),
+            competition_id=competition_id,
+            scoresheet_id=scoresheet_id,
+            number_of_runs=number_of_runs,
+            number_of_runs_for_score=number_of_runs_for_score,
+            number_of_judges=number_of_judges,
+            db=db,
+        )
 
         heat_map = create_heats(
             heat_list=unique_heats, competition_id=competition_id, db=db
@@ -426,12 +474,7 @@ def process_competitors_df(
 
             if phase_id is None:
                 skipped_rows.append(
-                    {
-                        "first_name": row["first_name"],
-                        "last_name": row["last_name"],
-                        "bib": str(row["bib"]),
-                        "reason": f"Event '{row['Event']}' not found",
-                    }
+                    _skipped_row(row, f"Event '{row['Event']}' not found")
                 )
                 continue
 
@@ -442,30 +485,14 @@ def process_competitors_df(
 
             if heat_id is None:
                 skipped_rows.append(
-                    {
-                        "first_name": row["first_name"],
-                        "last_name": row["last_name"],
-                        "bib": str(row["bib"]),
-                        "reason": f"Heat '{row['Heat']}' not found",
-                    }
+                    _skipped_row(row, f"Heat '{row['Heat']}' not found")
                 )
                 continue
 
             athlete_key = row.get("athlete_key", default=index)
             athlete_id = athlete_ids.get(athlete_key)
             if athlete_id is None:
-                athlete_id = generate_uuid()
-                athlete_data = [
-                    {
-                        "id": athlete_id,
-                        "first_name": row["first_name"],
-                        "last_name": row["last_name"],
-                        "affiliation": row.get("affiliation", default=None),
-                        "bib": str(row["bib"]),
-                    }
-                ]
-
-                post_athlete(athlete_data, db=db)
+                athlete_id = _post_new_athlete(row, db)
                 paddler_count += 1
                 athlete_ids[athlete_key] = athlete_id
 
@@ -490,7 +517,7 @@ class NoHeatInfoForNonRandomHeatError(Exception):
     pass
 
 
-def validate_columns_and_data_types(
+def _check_required_columns(
     competition_df: pd.DataFrame, *, random_heats: bool
 ) -> None:
     mandatory_columns = ["first_name", "last_name", "bib", "Event"]
@@ -504,6 +531,12 @@ def validate_columns_and_data_types(
     if not random_heats and "Heat" not in got_columns:
         msg = "No heat information provided, and random heat allocation is disabled"
         raise (NoHeatInfoForNonRandomHeatError(msg))
+
+
+def validate_columns_and_data_types(
+    competition_df: pd.DataFrame, *, random_heats: bool
+) -> None:
+    _check_required_columns(competition_df, random_heats=random_heats)
 
     expected_contents = {
         "first_name": (ptypes.is_string_dtype, "text"),
