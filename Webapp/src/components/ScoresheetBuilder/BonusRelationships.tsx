@@ -77,13 +77,15 @@ export const relationshipsKey = (
 				relationships.map((r) => {
 					const pair =
 						r.kind === "excludes"
-							? [r.bonus_name, r.related_bonus_name].sort()
+							? [r.bonus_name, r.related_bonus_name].sort(
+									(a, b) => a.localeCompare(b)
+								)
 							: [r.bonus_name, r.related_bonus_name]
 
 					return [r.kind, ...pair].join("\u0000")
 				})
 			)
-		).sort()
+		).sort((a, b) => a.localeCompare(b))
 	)
 
 const ColumnLabel = ({ label, help }: { label: string; help: string }) => (
