@@ -177,4 +177,12 @@ test("an uploaded competition can be judged by two scribes and produces results"
 			.subarray(0, 4)
 			.toString()
 	).toBe("%PDF")
+
+	// A chief judge page left open keeps answering displays' position requests,
+	// so later tests' arenas would show this test's athlete.
+	await Promise.all(
+		[scribe1, scribe2, chiefJudge].map((rolePage) =>
+			rolePage.context().close()
+		)
+	)
 })
