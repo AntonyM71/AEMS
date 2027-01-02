@@ -291,61 +291,79 @@ class TestStartCancelTimer:
 # ===========================================================================
 
 
+class FakeClock:
+    """Monotonic clock advanced by patched sleeps, plus extra cost per sleep."""
+
+    def __init__(self, extra_per_sleep: float = 0.0) -> None:
+        self.now = 1000.0
+        self.extra_per_sleep = extra_per_sleep
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds + self.extra_per_sleep
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
+    fake = FakeClock()
+    monkeypatch.setattr(timer.time, "monotonic", fake.monotonic)
+    monkeypatch.setattr(timer.time, "sleep", fake.sleep)
+    return fake
+
+
 class TestRunTimerPhase:
     @patch("timer.send_timer_update")
-    @patch("timer.time.sleep")
     def test_phase_completes_when_timer_running(
         self,
-        mock_sleep: MagicMock,
         mock_update: MagicMock,
+        clock: FakeClock,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setattr(timer, "timer_running", True)
         elapsed, _last_sec, completed = timer.run_timer_phase(
-            duration=0.1,
-            elapsed_time=0.0,
+            phase_end=0.1,
+            start=clock.now,
             last_whole_second=0,
             total_duration=45.0,
         )
         assert completed is True
-        assert elapsed > 0.0
+        assert elapsed >= 0.1
         mock_update.assert_called()
 
     @patch("timer.send_timer_update")
-    @patch("timer.time.sleep")
     def test_phase_exits_immediately_when_cancelled(
         self,
-        mock_sleep: MagicMock,
         mock_update: MagicMock,
+        clock: FakeClock,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setattr(timer, "timer_running", False)
         elapsed, last_sec, completed = timer.run_timer_phase(
-            duration=10.0,
-            elapsed_time=5.0,
+            phase_end=10.0,
+            start=clock.now - 5.0,
             last_whole_second=5,
             total_duration=45.0,
         )
         assert completed is False
         assert elapsed == 5.0  # unchanged
         assert last_sec == 5  # unchanged
-        mock_sleep.assert_not_called()
+        assert clock.now == 1000.0  # never slept
 
     @patch("timer.send_timer_update")
-    @patch("timer.time.sleep")
     def test_sends_update_at_each_whole_second(
         self,
-        mock_sleep: MagicMock,
         mock_update: MagicMock,
+        clock: FakeClock,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Running two full seconds should trigger two 'running' updates
         (plus the initial one at phase start)."""
         monkeypatch.setattr(timer, "timer_running", True)
-        # duration=2.0 with SLEEP_INTERVAL=0.05 means 40 loop iterations
         _elapsed, last_sec, completed = timer.run_timer_phase(
-            duration=2.0,
-            elapsed_time=0.0,
+            phase_end=2.0,
+            start=clock.now,
             last_whole_second=0,
             total_duration=45.0,
         )
@@ -353,6 +371,48 @@ class TestRunTimerPhase:
         assert last_sec == 2
         # At minimum: 1 initial + 2 per-second updates
         assert mock_update.call_count >= 3
+
+    @patch("timer.send_timer_update")
+    def test_slow_loop_does_not_stretch_the_phase(
+        self,
+        mock_update: MagicMock,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Each pass costing 20ms more than asked still ends the phase on time."""
+        monkeypatch.setattr(timer, "timer_running", True)
+        clock.extra_per_sleep = 0.02
+        start = clock.now
+        elapsed, _last_sec, completed = timer.run_timer_phase(
+            phase_end=10.0,
+            start=start,
+            last_whole_second=0,
+            total_duration=45.0,
+        )
+        assert completed is True
+        # Ends within one (slow) pass of the target, not 40% late
+        assert clock.now - start < 10.0 + timer.SLEEP_INTERVAL + 0.02 + 1e-9
+        assert elapsed == clock.now - start
+
+
+class TestTimerTask:
+    @patch("timer.double_buzz")
+    @patch("timer.send_timer_update")
+    def test_full_countdown_ends_on_time_with_slow_loop(
+        self,
+        mock_update: MagicMock,
+        mock_double_buzz: MagicMock,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(timer, "timer_running", True)
+        clock.extra_per_sleep = 0.02
+        start = clock.now
+        timer.timer_task()
+        # Float mode is 45s; the final double buzz starts right after
+        assert 45.0 <= clock.now - start < 45.0 + 0.5
+        mock_double_buzz.assert_called_once()
+        mock_update.assert_any_call("finished", 0)
 
 
 # ===========================================================================

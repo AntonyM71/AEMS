@@ -263,27 +263,29 @@ def double_buzz(duration: float = 0.33, gap: float = 0.33) -> None:
 
 # Timer phase management functions
 def run_timer_phase(
-    duration: float, elapsed_time: float, last_whole_second: int, total_duration: float
+    phase_end: float, start: float, last_whole_second: int, total_duration: float
 ) -> tuple[float, int, bool]:
     """
     Run a single phase of the timer
 
+    Elapsed time is read from the monotonic clock, not summed from sleep
+    intervals, so slow sleeps and display writes cannot stretch the countdown.
+
     Args:
-        duration: Length of this phase in seconds
-        elapsed_time: Current elapsed time since timer started
+        phase_end: Elapsed seconds (since start) at which this phase ends
+        start: time.monotonic() reading taken when the timer started
         last_whole_second: Last whole second that was announced
         total_duration: Total duration of all timer phases combined
 
     Returns:
-        tuple: (updated elapsed_time, updated last_whole_second, whether phase completed)
+        tuple: (elapsed_time, updated last_whole_second, whether phase completed)
     """
     global timer_running
+    elapsed_time = time.monotonic() - start
     send_timer_update("running", round(total_duration - elapsed_time))
-    phase_elapsed = 0
-    while timer_running and phase_elapsed < duration:
+    while timer_running and elapsed_time < phase_end:
         time.sleep(SLEEP_INTERVAL)  # Short sleep interval
-        phase_elapsed += SLEEP_INTERVAL
-        elapsed_time += SLEEP_INTERVAL
+        elapsed_time = time.monotonic() - start
 
         # Send update on each whole second
         current_second = int(elapsed_time)
@@ -302,36 +304,25 @@ def timer_task() -> None:
 
     # Setup initial timer state
     set_running_light_on()
-    elapsed_time = 0
+    start = time.monotonic()
     last_whole_second = 0
 
-    # Timer phase durations
-
+    # Timer phase boundaries, in seconds since start
     sec10_buzz_duration = 0.33
-    second_phase_duration = (
-        end_warning_buzz_time - sec10_buzz_duration
-    )  # Second phase duration
+    first_phase_end = get_total_duration() - end_warning_buzz_time
+    total_duration = first_phase_end + end_warning_buzz_time
 
-    first_phase_duration = (
-        get_total_duration() - end_warning_buzz_time
-    )  # First phase duration
-    total_duration = round(
-        first_phase_duration + second_phase_duration + sec10_buzz_duration
-    )
     # Run first phase
-    elapsed_time, last_whole_second, phase1_completed = run_timer_phase(
-        first_phase_duration, elapsed_time, last_whole_second, total_duration
+    _elapsed, last_whole_second, phase1_completed = run_timer_phase(
+        first_phase_end, start, last_whole_second, total_duration
     )
 
     # Signal end of first phase if not cancelled
     if phase1_completed:
         buzz(duration=sec10_buzz_duration)
-        elapsed_time = (
-            elapsed_time + sec10_buzz_duration
-        )  # Update time for buzz duration
-        # Run second phase
-        elapsed_time, last_whole_second, phase2_completed = run_timer_phase(
-            second_phase_duration, elapsed_time, last_whole_second, total_duration
+        # Run second phase; the buzz time is already counted by the clock
+        _elapsed, last_whole_second, phase2_completed = run_timer_phase(
+            total_duration, start, last_whole_second, total_duration
         )
 
         # Signal end of second phase if not cancelled
