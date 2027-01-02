@@ -25,9 +25,13 @@ lint.select = [
     "TRY",
     "G",
     "ERA",
+    "C901",
 ]
 lint.fixable = ["ALL"]
 line-length = 88
+[tool.ruff.lint.mccabe]
+max-complexity = 7
+
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [
     "fastapi.Depends",

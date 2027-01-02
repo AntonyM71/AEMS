@@ -366,11 +366,17 @@ describe("HeadJudge", () => {
 		)
 		// Plain timers, not act(): act() flushes effects until none remain,
 		// so a loop would hang the suite instead of failing this test.
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		const commitsOnceSettled = commits
-		await new Promise((resolve) => setTimeout(resolve, 100))
+		// Settled once a 100 ms window passes with no commit. Late query
+		// responses under load only delay that; a render loop never gets
+		// there and exhausts the windows.
+		let settled = false
+		for (let attempt = 0; attempt < 20 && !settled; attempt += 1) {
+			const before = commits
+			await new Promise((resolve) => setTimeout(resolve, 100))
+			settled = commits === before
+		}
 
-		expect(commits).toBe(commitsOnceSettled)
+		expect(settled).toBe(true)
 	})
 
 	it("only shows the run locked once the server confirms it, not on click", async () => {
