@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react"
+import { act, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import axios, { AxiosError, AxiosResponse } from "axios"
 import { delay, http, HttpResponse } from "msw"
@@ -128,7 +128,7 @@ describe("CompetitionImages", () => {
 			screen.getByLabelText("Upload Logo"),
 			new File(["new"], "new-logo.png", { type: "image/png" })
 		)
-		await new Promise((resolve) => setTimeout(resolve, 500))
+		await act(() => new Promise((resolve) => setTimeout(resolve, 500)))
 
 		// The upload's reload answers first, so the stale first load lands last.
 		expect(screen.getByAltText("Logo")).toHaveAttribute("src", "blob:1")

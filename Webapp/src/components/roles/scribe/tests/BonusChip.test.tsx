@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { BonusChip } from "../BonusChip"
 
@@ -103,9 +103,7 @@ describe("BonusChip Component", () => {
 
 		const chip = await screen.findByRole("button")
 
-		await act(async () => {
-			await user.click(chip)
-		})
+		await user.click(chip)
 
 		expect(mockUpdateBonuses).toHaveBeenCalledWith([
 			expect.objectContaining({
@@ -150,9 +148,7 @@ describe("BonusChip Component", () => {
 
 		const chip = await screen.findByRole("button")
 
-		await act(async () => {
-			await user.click(chip)
-		})
+		await user.click(chip)
 
 		expect(mockUpdateBonuses).not.toHaveBeenCalled()
 	})
@@ -177,9 +173,7 @@ describe("BonusChip Component", () => {
 
 		const chip = await screen.findByRole("button")
 
-		await act(async () => {
-			await user.click(chip)
-		})
+		await user.click(chip)
 
 		expect(mockUpdateBonuses).toHaveBeenCalledWith([])
 	})

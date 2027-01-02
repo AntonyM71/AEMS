@@ -82,7 +82,7 @@ describe("PixiFrameSequenceOverlay", () => {
 		)
 
 		// Further ticks on the hold frame must not replay the intro.
-		await new Promise((resolve) => setTimeout(resolve, 30))
+		await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 		expect(contentWrapper()).toHaveStyle({ opacity: 1 })
 	})
 

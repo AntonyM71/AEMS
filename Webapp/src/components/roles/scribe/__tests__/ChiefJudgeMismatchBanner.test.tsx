@@ -24,7 +24,7 @@ const chiefJudgeMoves = (
 ) =>
 	act(() => {
 		socketHub.emit("chief_judge_selection", "chief_judge_selection", {
-			competitionId: "comp-1",
+			competitionId: "1",
 			athlete,
 			...position
 		})
@@ -157,7 +157,7 @@ describe("Scribe chief judge mismatch banner", () => {
 		)
 
 		expect(store.getState().competitions.selectedHeat).toBe("heat-2")
-		expect(store.getState().competitions.selectedCompetition).toBe("comp-1")
+		expect(store.getState().competitions.selectedCompetition).toBe("1")
 	})
 
 	it("Switch heat lands the scribe on the chief judge's athlete in the new heat", async () => {

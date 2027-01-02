@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { http, HttpResponse } from "msw"
 import { server } from "../../../mocks/server"
 import { HeatScoreTable } from "../HeatScoreTable"
@@ -184,7 +185,7 @@ describe("HeatScoreTable", () => {
 		const switchElement = screen.getByRole("checkbox", {
 			name: "Show Judge Scores"
 		})
-		switchElement.click()
+		await userEvent.click(switchElement)
 
 		// Get updated grid props
 		const updatedGrid = await screen.findByTestId("mock-data-grid")
@@ -297,7 +298,7 @@ describe("HeatScoreTable", () => {
 		const switchElement = screen.getByRole("checkbox", {
 			name: "Show Judge Scores"
 		})
-		switchElement.click()
+		await userEvent.click(switchElement)
 
 		// Get grid props and verify locked/unlocked scores
 		const grid = await screen.findByTestId("mock-data-grid")

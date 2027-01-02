@@ -19,7 +19,10 @@ import {
 } from "../../../../redux/atoms/scoring"
 import { aemsApi } from "../../../../redux/services/aemsApi"
 import ChiefJudge from "../chiefJudge"
-import { renderWithProviders } from "../../../../testUtils"
+import {
+	renderWithProviders,
+	waitForQueriesToSettle
+} from "../../../../testUtils"
 
 jest.mock("../WebSocketConnections")
 
@@ -29,7 +32,7 @@ const competitionsWithHeat: typeof competitionInitialState = {
 	selectedHeat: "heat-1",
 	numberOfRuns: 2,
 	selectedEvent: "event-1",
-	selectedCompetition: "comp-1"
+	selectedCompetition: "1"
 }
 
 const makeStore = (competitions: typeof competitionInitialState) =>
@@ -355,15 +358,17 @@ describe("ChiefJudge", () => {
 			commits += 1
 		}
 
+		store = makeStore(competitionsWithHeat)
 		renderWithProviders(
 			<Profiler id="chief-judge" onRender={countCommit}>
 				<ChiefJudge />
 			</Profiler>,
-			{ store: makeStore(competitionsWithHeat) }
+			{ store }
 		)
 		await waitFor(() =>
 			expect(socketHub.openCount("current_scores")).toBeGreaterThan(0)
 		)
+		await waitForQueriesToSettle(store)
 		// Plain timers, not act(): act() flushes effects until none remain,
 		// so a loop would hang the suite instead of failing this test.
 		// Settled once a 100 ms window passes with no commit. Late query
@@ -566,7 +571,7 @@ describe("ChiefJudge position publishing", () => {
 		await waitFor(() =>
 			expect(positionsSent()).toContainEqual(
 				expect.objectContaining({
-					competitionId: "comp-1",
+					competitionId: "1",
 					heatId: "heat-1",
 					runNumber: 1,
 					athlete: expect.objectContaining({ id: "athlete-1" })

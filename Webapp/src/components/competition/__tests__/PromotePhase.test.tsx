@@ -15,7 +15,7 @@ const renderPromotePhase = () =>
 			competitions: {
 				...competitionInitialState,
 				selectedCompetition: "1",
-				selectedEvent: "1",
+				selectedEvent: "event-1",
 				selectedPhase: "phase-1"
 			}
 		}
@@ -25,7 +25,9 @@ beforeEach(() => {
 	promoteBodies = []
 	server.use(
 		http.get("/api/event/:eventPkId/phase", () =>
-			HttpResponse.json([{ id: "phase-1", name: "Semi", event_id: "1" }])
+			HttpResponse.json([
+				{ id: "phase-1", name: "Semi", event_id: "event-1" }
+			])
 		),
 		http.post(
 			"/api/competition_management/promote_phase",

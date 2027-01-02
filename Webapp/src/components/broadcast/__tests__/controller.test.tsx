@@ -38,7 +38,7 @@ describe("OverlayController", () => {
 		renderWithProviders(<OverlayController />, {
 			preloadedState: {
 				competitions: {
-					selectedCompetition: "comp-1",
+					selectedCompetition: "1",
 					selectedEvent: "event-1",
 					selectedHeat: "heat-1"
 				}
@@ -109,7 +109,7 @@ describe("OverlayController", () => {
 		renderWithProviders(<OverlayController />, {
 			preloadedState: {
 				competitions: {
-					selectedCompetition: "comp-1",
+					selectedCompetition: "1",
 					selectedEvent: "event-1",
 					selectedHeat: "heat-1"
 				}
@@ -120,7 +120,7 @@ describe("OverlayController", () => {
 			expect(socketHub.emittedOn("broadcast_control")).toContainEqual([
 				"broadcast_control",
 				expect.objectContaining({
-					selectedCompetition: "comp-1",
+					selectedCompetition: "1",
 					selectedEvent: "event-1",
 					selectedHeat: "heat-1"
 				})
@@ -428,7 +428,7 @@ describe("OverlayController", () => {
 
 	describe("Follow chief judge mode", () => {
 		const chiefJudgePosition = {
-			competitionId: "comp-1",
+			competitionId: "1",
 			heatId: "heat-9",
 			athlete: {
 				id: "athlete-2",
@@ -450,7 +450,7 @@ describe("OverlayController", () => {
 			renderWithProviders(<OverlayController />, {
 				preloadedState: {
 					competitions: {
-						selectedCompetition: "comp-1"
+						selectedCompetition: "1"
 					}
 				}
 			})
@@ -541,7 +541,7 @@ describe("OverlayController", () => {
 			const store = setupStore({
 				competitions: {
 					...competitionInitialState,
-					selectedCompetition: "comp-1",
+					selectedCompetition: "1",
 					selectedHeat: "heat-1"
 				}
 			})
@@ -626,7 +626,7 @@ describe("OverlayController", () => {
 		renderWithProviders(<ChiefJudge />, {
 			preloadedState: {
 				competitions: {
-					selectedCompetition: "comp-1",
+					selectedCompetition: "1",
 					selectedHeat: "heat-1"
 				}
 			}
