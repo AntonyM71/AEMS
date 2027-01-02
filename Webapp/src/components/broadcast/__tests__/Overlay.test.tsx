@@ -112,4 +112,18 @@ describe("Broadcast overlay page", () => {
 			)
 		)
 	})
+
+	it("shows phase results when the first state relayed after a reload has them on air", async () => {
+		renderWithProviders(<Overlay />)
+		await waitFor(() =>
+			expect(socketHub.openCount("broadcast_control")).toBeGreaterThan(0)
+		)
+
+		broadcast({ selectedPhase: "phase-1", showPhaseResults: true })
+
+		expect(await screen.findByText("John DOE")).toBeInTheDocument()
+		await waitFor(() =>
+			expect(overlayVisibility("AemsLeaderboard-root")).toBe("true")
+		)
+	})
 })

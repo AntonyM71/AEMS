@@ -52,7 +52,9 @@ export const usePhaseLeaderboard = (
 		{ refetchOnMountOrArgChange: true, skip: !selectedEvent }
 	)
 	useEffect(() => {
-		if (overlayControlState.showPhaseResults) {
+		// Just after a page load the relayed state arrives before its phase is
+		// selected here. The queries are still skipped, and refetching one throws.
+		if (overlayControlState.showPhaseResults && selectedPhase) {
 			void refetchPhase()
 			void refetchScores()
 		}
