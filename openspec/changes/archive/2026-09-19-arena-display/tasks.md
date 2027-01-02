@@ -4,8 +4,8 @@ This change documents existing, already-shipped behavior. There is no code to wr
 
 ## 1. Verify the spec against source
 
-- [ ] 1.1 Confirm each requirement in `specs/arena-display/spec.md` cites source that still matches current `Webapp/src/components/arena/arena.tsx`, `liveTimerArena.tsx`, `arenaTheme.tsx`, and `Webapp/src/components/roles/headJudge/LiveTimer.tsx`
-- [ ] 1.2 Run the arena and live-timer Jest suites and confirm every cited scenario passes: from `Webapp/`, `npm test -- src/components/arena` and `npm test -- src/components/roles/headJudge/__tests__/LiveTimer.test.tsx`
+- [ ] 1.1 Confirm each requirement in `specs/arena-display/spec.md` cites source that still matches current `Webapp/src/components/arena/arena.tsx`, `liveTimerArena.tsx`, `arenaTheme.tsx`, and `Webapp/src/components/roles/chiefJudge/LiveTimer.tsx`
+- [ ] 1.2 Run the arena and live-timer Jest suites and confirm every cited scenario passes: from `Webapp/`, `npm test -- src/components/arena` and `npm test -- src/components/roles/chiefJudge/__tests__/LiveTimer.test.tsx`
 
 ## 2. Resolve reviewer follow-ups
 

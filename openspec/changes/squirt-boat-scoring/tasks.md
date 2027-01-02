@@ -71,7 +71,7 @@ file written in 2.1 so the two cannot drift.
 - [x] 3.3 Add `mystery_multipliers` (a map of judge id to value, empty when none) to
       `ScoredMovesAndBonusesResponse` so `get_athlete_moves_and_bonuses` (and therefore the
       socket broadcast built from it) returns each judge's stored value. A map rather than one
-      value because the head judge screen merges every judge's moves into one stream state. Verify the read-back test in 3.2
+      value because the chief judge screen merges every judge's moves into one stream state. Verify the read-back test in 3.2
       asserts on the response body field and the socket test in `test_customScoringEndpoints.py`
       sees the field in the broadcast payload
 - [x] 3.4 Load `RunMultiplier` rows in `calculate_heat_scores_response` and in
@@ -132,11 +132,11 @@ file written in 2.1 so the two cannot drift.
       1.6 shows "552.00" and "345 × 1.6"
 - [x] 6.8 Run `npm run precommit` in `Webapp/` and verify it is clean
 
-## 7. Head judge and scoresheet builder
+## 7. Chief judge and scoresheet builder
 
-- [x] 7.1 In `headJudge.tsx`, read `mystery_multiplier` from the stream payload, pass it to
+- [x] 7.1 In `chiefJudge.tsx`, read `mystery_multiplier` from the stream payload, pass it to
       `calculateSingleJudgeRunScore`, and show the depth beside each judge's total when the sheet
-      is flagged. Verify a head judge test streams two judges at 1.4 and 1.8 and shows both depths
+      is flagged. Verify a chief judge test streams two judges at 1.4 and 1.8 and shows both depths
       with multiplied totals
 - [x] 7.2 In `ScoresheetBuilder/EditMove.tsx` and `AddMove.tsx`, add a "Timed" option that
       zeroes and disables R/B like "Single" and relabels F/L as "per second". Verify the builder
@@ -227,7 +227,7 @@ final behaviour.
 - [x] 10.9 Remove the duplication that changes no behaviour: replace `Scribe.tsx`'s hand-written
       hydration mapping with `convertListToScoredMovesType`; add one `useUsesMysteryMultiplier`
       hook used by `InfoBar` and `JudgeCard`; compute the unmultiplied sum in `JudgeCard` only
-      when the scoresheet uses the multiplier. Verify the existing scribe, head judge and
+      when the scoresheet uses the multiplier. Verify the existing scribe, chief judge and
       builder suites pass unchanged and `eslint` reports nothing new on the touched files
 
 ## 11. Journey tests (no behaviour change)
@@ -257,7 +257,7 @@ behaviour.
       failed submission keeps the chosen depth on screen and the next successful submission
       carries it. In `MoveCard.test.tsx`: holding Space for 2 seconds and releasing it adds a 2
       second instance, and a key repeat does not restart the hold. Verify all pass
-- [x] 11.5 Head judge and broadcast [D3, D5]. In `headJudge.test.tsx`: opening the screen on a
+- [x] 11.5 Chief judge and broadcast [D3, D5]. In `chiefJudge.test.tsx`: opening the screen on a
       run where judges 1 and 2 already have depths 1.4 and 1.8 (loaded, not streamed) shows both
       depths and the multiplied totals. Add a test for `LiveRunScore` that a judge's streamed
       moves with a depth produce the multiplied total in the overlay. Verify both pass
@@ -281,6 +281,6 @@ behaviour.
 - Open a separate change for the Timer's end-of-run warning buzz: 15 s before the end in
   squirt mode (Appendix 7B B.5), 10 s in float mode, against `timer-operation`.
 - Before the first squirt event, confirm the five readings under "Readings to confirm with a
-  head judge" in design.md and record the rulings there.
+  chief judge" in design.md and record the rulings there.
 - Archive the change after review and merge; `openspec archive` folds the three deltas into
   `openspec/specs/`.

@@ -6,7 +6,7 @@ import {
 	useGetPhaseScoresGetPhaseScoresPhaseIdGetQuery
 } from "../../../redux/services/aemsApi"
 import { usePhaseRunStatusStreamQuery } from "../../../redux/services/streamingApi"
-import { RunStatus } from "../../roles/headJudge/RunStatus"
+import { RunStatus } from "../../roles/chiefJudge/RunStatus"
 import { bestRunsTotal, lockedOrDnsOnly } from "./finalRuns"
 
 // Every reload recalculates the whole phase on the server, so run broadcasts

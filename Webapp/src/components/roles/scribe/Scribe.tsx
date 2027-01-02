@@ -25,7 +25,7 @@ import {
 	useUpdateAthleteScoreAddUpdateAthleteScoreHeatIdAthleteIdRunNumberJudgeIdPostMutation
 } from "../../../redux/services/aemsApi"
 import { useRunStatusStreamQuery } from "../../../redux/services/streamingApi"
-import { HeadJudgeMismatchBanner } from "./HeadJudgeMismatchBanner"
+import { ChiefJudgeMismatchBanner } from "./ChiefJudgeMismatchBanner"
 import { InfoBar, isRunOutOfRangeForAthlete } from "./InfoBar"
 import {
 	convertListToScoredBonusType,
@@ -201,14 +201,14 @@ const Scribe = ({ scribeNumber }: { scribeNumber: string }) => {
 		return (
 			<Grid container spacing={1}>
 				<Grid size={7}>
-					<HeadJudgeMismatchBanner />
+					<ChiefJudgeMismatchBanner />
 					{runStatus?.locked && (
 						<Alert
 							severity="info"
 							variant="filled"
 							sx={{ marginBottom: "0.5em" }}
 						>
-							Run has been locked by head judge
+							Run has been locked by chief judge
 						</Alert>
 					)}
 					{isRunOutOfRange && (

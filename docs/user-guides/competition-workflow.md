@@ -14,19 +14,19 @@ This document outlines the complete workflow for managing a freestyle kayaking c
 
 ### 2. Competition Data Import
 - Receive athlete registration data (CSV format)
-- Head Judge uploads CSV via admin interface
+- Chief Judge uploads CSV via admin interface
 - System validates and creates competition structure
 - Verify athlete list and heat assignments
 
 ### 3. Role Assignment
-- Head Judge assigns scribe roles to tablets
+- Chief Judge assigns scribe roles to tablets
 - Each device logs in with assigned role
 - Verify each judge can access their scoring interface
 
 ## Competition Execution
 
 ### 4. Phase Management
-- Head Judge creates competition phases as needed
+- Chief Judge creates competition phases as needed
 - Athletes are progressed through phases based on performance
 - System tracks athlete advancement automatically
 
@@ -39,7 +39,7 @@ This document outlines the complete workflow for managing a freestyle kayaking c
 4. Use undo functionality to correct mistakes
 5. Submit scores when complete
 
-#### For Head Judge:
+#### For Chief Judge:
 1. Monitor all scoring in real-time
 2. Review submitted scores for accuracy
 3. Lock in scores to finalize them
@@ -53,7 +53,7 @@ This document outlines the complete workflow for managing a freestyle kayaking c
 ## Results and Documentation
 
 ### 7. PDF Generation
-Head Judge can generate PDFs for:
+Chief Judge can generate PDFs for:
 - **Heat Results**: Individual heat scoresheets
 - **Phase Results**: Summary of phase outcomes
 - **Competition Results**: Final rankings and scores
@@ -77,7 +77,7 @@ PDFs can be regenerated at any time if corrections are needed.
 
 #### Scoring Mistakes
 - Judges can undo recent entries
-- Head Judge can review and correct scores
+- Chief Judge can review and correct scores
 - System maintains audit trail of changes
 
 #### Device Failure
@@ -88,7 +88,7 @@ PDFs can be regenerated at any time if corrections are needed.
 #### Scoring Disputes
 - Handle disputes using standard ICF procedures
 - Use system data as reference
-- Head Judge makes final decisions
+- Chief Judge makes final decisions
 - Update scores in system as needed
 
 ## Post-Competition
@@ -107,7 +107,7 @@ PDFs can be regenerated at any time if corrections are needed.
 
 ## User Roles and Permissions
 
-### Head Judge
+### Chief Judge
 - Full system access
 - Competition setup and management
 - Score review and approval

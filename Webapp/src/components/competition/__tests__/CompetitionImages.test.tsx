@@ -74,7 +74,7 @@ describe("CompetitionImages", () => {
 		expect(await screen.findByAltText("Logo")).toBeInTheDocument()
 		expect(stored).toEqual({ logo: "logo.png" })
 		expect(
-			screen.queryByAltText("Head Judge Signature")
+			screen.queryByAltText("Chief Judge Signature")
 		).not.toBeInTheDocument()
 	})
 
@@ -84,16 +84,16 @@ describe("CompetitionImages", () => {
 		renderForCompetition()
 		const user = userEvent.setup()
 		expect(
-			await screen.findByAltText("Head Judge Signature")
+			await screen.findByAltText("Chief Judge Signature")
 		).toBeInTheDocument()
 
 		await user.click(
-			screen.getByRole("button", { name: "Delete Head Judge Signature" })
+			screen.getByRole("button", { name: "Delete Chief Judge Signature" })
 		)
 
 		await waitFor(() => {
 			expect(
-				screen.queryByAltText("Head Judge Signature")
+				screen.queryByAltText("Chief Judge Signature")
 			).not.toBeInTheDocument()
 		})
 		expect(stored).toEqual({})

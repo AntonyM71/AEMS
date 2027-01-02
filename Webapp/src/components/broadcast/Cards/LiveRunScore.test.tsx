@@ -6,7 +6,7 @@ import { renderWithProviders } from "../../../testUtils"
 import { defaultOverlayControllerState } from "../../Interfaces"
 import { SubscribedFinalScore } from "./LiveRunScore"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 const overlayControlState = {
 	...defaultOverlayControllerState,

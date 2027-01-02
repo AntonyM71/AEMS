@@ -79,7 +79,7 @@ copy sits in `Cards/LiveTimer.tsx`, which is not currently rendered anywhere
 (see "Shared-card theme refactor — follow-up work", item R5).
 
 - `Webapp/src/components/arena/liveTimerArena.tsx`
-- `Webapp/src/components/roles/headJudge/FinalScore.tsx`
+- `Webapp/src/components/roles/chiefJudge/FinalScore.tsx`
 - `Webapp/src/components/broadcast/Cards/LiveTimer.tsx` (unrendered)
 
 ## 6. `Container` gutters are never disabled on the arena
@@ -168,7 +168,7 @@ converted. Evidence at time of writing:
 - `AthleteInfoCard.tsx` hardcodes a `Grid2 size={9}` / `size={3}` column split,
   which is broadcast lower-third geometry, not arena geometry.
 - `SubscribedFinalScore`'s card chrome actually lives in
-  `Webapp/src/components/roles/headJudge/FinalScore.tsx` (`Paper sx={{ padding:
+  `Webapp/src/components/roles/chiefJudge/FinalScore.tsx` (`Paper sx={{ padding:
   "0.5em", height: "100%" }}` plus `data-testid="final-score"`), which is
   outside `broadcast/` and shared with the judging screens, so it cannot be
   themed through an `Aems*` slot without touching a third surface.
