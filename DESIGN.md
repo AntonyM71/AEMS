@@ -13,7 +13,7 @@ It has three surfaces, each with its own theme. Decide which one you are working
 
 | Surface | Used by | Priority | Theme |
 | --- | --- | --- | --- |
-| **App**: judging, head judge, admin, scoresheets, broadcast controller | Judges on tablets, officials on laptops | Fast, accurate input | [`_app.tsx`](Webapp/src/pages/_app.tsx) |
+| **App**: judging, chief judge, admin, scoresheets, broadcast controller | Judges on tablets, officials on laptops | Fast, accurate input | [`_app.tsx`](Webapp/src/pages/_app.tsx) |
 | **Arena**: venue screen | Spectators at a distance | Large, high-contrast text | [`arenaTheme.tsx`](Webapp/src/components/arena/arenaTheme.tsx) |
 | **Overlay**: graphics over live video | Broadcast viewers | Legible over any picture, aligned to the artwork | [`overlayTheme.tsx`](Webapp/src/components/broadcast/overlayTheme.tsx) |
 
@@ -29,7 +29,7 @@ In the app, each colour has a job:
 | --- | --- |
 | `primary` (orange) | The main action, and the first of a pair (L, F) |
 | `secondary` (blue) | The selected or held state, and the second of a pair (R, B) |
-| `error` (pink) | Errors, destructive actions, and a judge out of step with the head judge |
+| `error` (pink) | Errors, destructive actions, and a judge out of step with the chief judge |
 | `info` (purple) | PDF downloads |
 
 - Use orange and blue as fills with dark text. In light mode, neither is readable as text on white.
