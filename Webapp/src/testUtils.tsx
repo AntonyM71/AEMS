@@ -1,6 +1,6 @@
 import { configureStore, EnhancedStore, Store } from "@reduxjs/toolkit"
 
-import { render, RenderOptions } from "@testing-library/react"
+import { render, RenderOptions, waitFor } from "@testing-library/react"
 
 import React, { JSX, PropsWithChildren } from "react"
 import { Provider } from "react-redux"
@@ -72,6 +72,18 @@ export const renderWithProviders = (
 		...render(ui, { wrapper: Wrapper, ...renderOptions })
 	}
 }
+
+/** Waits until the rendered components' API requests have all finished. */
+export const waitForQueriesToSettle = (
+	store: Pick<Store<Pick<RootState, "aemsApi">>, "getState">
+): Promise<void> =>
+	waitFor(() => {
+		const statuses = Object.values(store.getState().aemsApi.queries).map(
+			(query) => query?.status
+		)
+		expect(statuses).not.toHaveLength(0)
+		expect(statuses).not.toContain("pending")
+	})
 
 export const closestPaper = (el: HTMLElement): Element | null =>
 	// eslint-disable-next-line testing-library/no-node-access

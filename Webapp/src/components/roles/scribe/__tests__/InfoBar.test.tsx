@@ -2,7 +2,10 @@ import { setupListeners } from "@reduxjs/toolkit/query"
 import { act, fireEvent, screen, waitFor } from "@testing-library/react"
 import { http, HttpResponse } from "msw"
 import { server } from "../../../../mocks/server"
-import { renderWithProviders } from "../../../../testUtils"
+import {
+	renderWithProviders,
+	waitForQueriesToSettle
+} from "../../../../testUtils"
 import { InfoBar } from "../InfoBar"
 
 describe("InfoBar", () => {
@@ -329,10 +332,10 @@ describe("InfoBar on a squirt scoresheet", () => {
 
 	it("hides the depth control on a scoresheet without the multiplier", async () => {
 		serveSheet(false)
-		renderSquirt()
+		const { store } = renderSquirt()
 
-		await waitFor(() => expect(screen.getByText("Score:")).toBeVisible())
-		await new Promise((resolve) => setTimeout(resolve, 100))
+		await waitForQueriesToSettle(store)
+		expect(screen.getByText("Score:")).toBeVisible()
 		expect(screen.queryByTestId("depth-selector")).not.toBeInTheDocument()
 	})
 

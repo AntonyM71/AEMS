@@ -89,7 +89,7 @@ describe("JudgingPage", () => {
 					selectedHeat: "heat-1",
 					numberOfRuns: 0,
 					selectedEvent: "event-1",
-					selectedCompetition: "comp-1"
+					selectedCompetition: "1"
 				}
 			}
 		})
@@ -144,7 +144,7 @@ describe("JudgingPage", () => {
 					selectedHeat: "heat-1",
 					numberOfRuns: 0,
 					selectedEvent: "event-1",
-					selectedCompetition: "comp-1"
+					selectedCompetition: "1"
 				}
 			}
 		})

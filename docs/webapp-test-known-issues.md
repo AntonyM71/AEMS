@@ -138,9 +138,12 @@ change after mount.
 
 - `Webapp/src/components/broadcast/controller.tsx` — the `useEffect` chain at lines ~65–86
 
-## 11. `chiefJudge.test.tsx` store ids don't match the mock competition data
+## 11. `chiefJudge.test.tsx` store ids don't match the mock competition data — FIXED
 
-The shared `competitionsWithHeat` fixture uses `selectedCompetition: "comp-1"`
+**Fixed** by selecting competition `1`, which the mock returns, here and in the
+other suites with the same mismatch.
+
+The original bug: the shared `competitionsWithHeat` fixture uses `selectedCompetition: "comp-1"`
 etc., while the global `/api/competition/` handler returns ids `1` and `2`, so
 `SelectorDisplay` logs MUI "out-of-range value" console warnings. Cosmetic — the
 chief judge page only needs `selectedHeat` — but noisy.
