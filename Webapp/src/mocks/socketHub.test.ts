@@ -2,7 +2,7 @@ import { socketHub } from "./socketHub"
 
 beforeEach(() => socketHub.reset())
 
-describe.each(["broadcast_control", "head_judge_selection"] as const)(
+describe.each(["broadcast_control", "chief_judge_selection"] as const)(
 	"%s socket relay",
 	(channel) => {
 		it.each([false, true])(
