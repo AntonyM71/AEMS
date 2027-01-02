@@ -91,6 +91,15 @@ const injectedRtkApi = api.injectEndpoints({
 				url: `/getPhaseScores/${queryArg.phaseId}`
 			})
 		}),
+		getBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGet:
+			build.query<
+				GetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetApiResponse,
+				GetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetApiArg
+			>({
+				query: (queryArg) => ({
+					url: `/scoresheet/${queryArg.scoresheetId}/bonusRelationships`
+				})
+			}),
 		addUpdateScoresheetAddUpdateScoresheetScoresheetIdPost: build.mutation<
 			AddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostApiResponse,
 			AddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostApiArg
@@ -561,6 +570,12 @@ export type GetPhaseScoresGetPhaseScoresPhaseIdGetApiResponse =
 export type GetPhaseScoresGetPhaseScoresPhaseIdGetApiArg = {
 	phaseId: string
 }
+export type GetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetApiResponse =
+	/** status 200 Successful Response */ PydanticBonusRelationship[]
+export type GetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetApiArg =
+	{
+		scoresheetId: string
+	}
 export type AddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostApiResponse =
 	/** status 200 Successful Response */ any
 export type AddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostApiArg = {
@@ -946,6 +961,11 @@ export type PhaseScoresResponse = {
 	phase_id: string
 	scores: AthleteScoresWithAthleteInfo[]
 }
+export type PydanticBonusRelationship = {
+	kind: "includes" | "excludes"
+	bonus_name: string
+	related_bonus_name: string
+}
 export type PydanticAvailableMoves = {
 	id: string
 	sheet_id: string
@@ -967,6 +987,7 @@ export type AddUpdateScoresheetRequest = {
 	moves?: PydanticAvailableMoves[]
 	bonuses?: PydanticAvailableBonuses[]
 	uses_mystery_multiplier?: boolean | null
+	relationships?: PydanticBonusRelationship[] | null
 }
 export type EventNested = {
 	id: string
@@ -1144,6 +1165,7 @@ export const {
 	useGetAthleteMovesAndBonusesGetAthleteMovesAndBonusesHeatIdAthleteIdRunNumberGetQuery,
 	useGetHeatScoresGetHeatScoresHeatIdGetQuery,
 	useGetPhaseScoresGetPhaseScoresPhaseIdGetQuery,
+	useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery,
 	useAddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostMutation,
 	usePhasePdfPhasePdfPhaseIdGetQuery,
 	useHeatPdfHeatPdfGetQuery,

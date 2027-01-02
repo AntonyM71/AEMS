@@ -178,6 +178,77 @@ describe("InfoBar", () => {
 
 		unsubscribe()
 	})
+
+	it("blocks bonus actions on sheet switch and retries a failed relationship load", async () => {
+		let release!: () => void
+		const pending = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		let secondRequests = 0
+		server.use(
+			http.get("/api/availablebonuses", () =>
+				HttpResponse.json([
+					huge,
+					{ ...huge, id: "bonus-2", name: "Air" }
+				])
+			),
+			http.get(
+				"/api/scoresheet/:id/bonusRelationships",
+				async ({ params }) => {
+					if (params.id === "sheet1") {
+						return HttpResponse.json([])
+					}
+					secondRequests += 1
+					if (secondRequests === 1) {
+						await pending
+
+						return HttpResponse.error()
+					}
+
+					return HttpResponse.json([
+						{
+							kind: "includes",
+							bonus_name: "Huge",
+							related_bonus_name: "Air"
+						}
+					])
+				}
+			)
+		)
+		const { rerender, store } = renderInfoBar(false, {
+			availableMoves: [cartwheel],
+			scoredMoves: [scoredMove]
+		})
+		await screen.findByTestId("scored-remove-scored-1-bonus-1")
+		rerender(
+			<InfoBar
+				paddlerInfo={{ ...mockPaddlerInfo, scoresheet: "sheet2" }}
+				availableMoves={[cartwheel]}
+				isFetchingScoredMoves={false}
+			/>
+		)
+		expect(
+			screen.queryByTestId("scored-remove-scored-1-bonus-1")
+		).not.toBeInTheDocument()
+		act(() => {
+			release()
+		})
+		fireEvent.click(
+			await screen.findByRole("button", {
+				name: "Retry loading bonus relationships"
+			})
+		)
+		expect(
+			await screen.findByTestId("scored-remove-scored-1-bonus-1")
+		).toBeInTheDocument()
+		fireEvent.click(screen.getByTestId("scored-remove-scored-1-bonus-1"))
+		expect(
+			store
+				.getState()
+				.score.scoredBonuses.map((b) => b.bonusId)
+				.sort()
+		).toEqual(["bonus-1", "bonus-2"])
+	})
 })
 
 describe("InfoBar on a squirt scoresheet", () => {

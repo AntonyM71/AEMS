@@ -13,7 +13,11 @@ import {
 	getScoredMoves
 } from "../../../redux/atoms/scoring"
 
-import { useGetManyAvailablebonusesGetQuery } from "../../../redux/services/aemsApi"
+import {
+	PydanticBonusRelationship,
+	useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery,
+	useGetManyAvailablebonusesGetQuery
+} from "../../../redux/services/aemsApi"
 import {
 	calculateSingleJudgeRunScore,
 	countedTimedMoveIds
@@ -50,12 +54,18 @@ export const InfoBar = ({
 	const [open, setOpen] = React.useState(false)
 
 	const scoredMoves = useSelector(getScoredMoves)
-	const { data: availableBonuses } = useGetManyAvailablebonusesGetQuery(
-		{
-			sheetIdList: [paddlerInfo.scoresheet]
-		},
-		{ refetchOnReconnect: true }
-	)
+	const { currentData: availableBonuses } =
+		useGetManyAvailablebonusesGetQuery(
+			{
+				sheetIdList: [paddlerInfo.scoresheet]
+			},
+			{ refetchOnReconnect: true }
+		)
+	const bonusRelationships =
+		useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery(
+			{ scoresheetId: paddlerInfo.scoresheet },
+			{ skip: !paddlerInfo.scoresheet, refetchOnReconnect: true }
+		)
 
 	const usesMysteryMultiplier = useUsesMysteryMultiplier(
 		paddlerInfo.scoresheet
@@ -122,10 +132,25 @@ export const InfoBar = ({
 					<Skeleton sx={{ width: "100%", height: "100%" }} />
 				) : (
 					<Grid size={12}>
+						{bonusRelationships.isError &&
+							!bonusRelationships.currentData && (
+								<Button
+									onClick={() =>
+										void bonusRelationships.refetch()
+									}
+								>
+									Retry loading bonus relationships
+								</Button>
+							)}
 						<ScoredMoveList
 							scoredMoves={scoredMoves}
 							availableMoves={availableMoves}
-							availableBonuses={availableBonuses}
+							availableBonuses={
+								!bonusRelationships.currentData
+									? undefined
+									: availableBonuses
+							}
+							bonusRelationships={bonusRelationships.currentData}
 							isRunLocked={isRunLocked}
 						/>
 					</Grid>
@@ -199,11 +224,13 @@ export const ScoredMoveList = ({
 	scoredMoves,
 	availableMoves,
 	availableBonuses,
+	bonusRelationships,
 	isRunLocked
 }: {
 	scoredMoves: scoredMovesType[]
 	availableMoves: movesType[] | undefined
 	availableBonuses: AvailableBonusType[] | undefined
+	bonusRelationships?: PydanticBonusRelationship[]
 	isRunLocked?: boolean
 }) => {
 	const scoredBonuses = useSelector(getScoredBonuses)
@@ -243,6 +270,7 @@ export const ScoredMoveList = ({
 							scoredBonuses={scoredBonuses}
 							availableMoves={availableMoves}
 							availableBonuses={availableBonuses}
+							bonusRelationships={bonusRelationships}
 							chipActionsDisabled={isRunLocked}
 							isTimedInstanceCounted={countedTimedIds.has(
 								scoredMove.id
