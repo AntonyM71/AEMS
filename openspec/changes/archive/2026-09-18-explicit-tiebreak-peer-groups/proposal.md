@@ -2,7 +2,7 @@
 
 ## Why
 
-Issue #434: in a three-way tie, the tie-break reason for the top-placed athlete only names the one adjacent rival, dropping any other athlete who was equally tied at that same criterion. Example: `#1 (60.00), #2 (50.00)` when #3 also scored 50.00 and was equally part of that comparison. A Head Judge needs the full breakdown to defend a placement if a competitor challenges it.
+Issue #434: in a three-way tie, the tie-break reason for the top-placed athlete only names the one adjacent rival, dropping any other athlete who was equally tied at that same criterion. Example: `#1 (60.00), #2 (50.00)` when #3 also scored 50.00 and was equally part of that comparison. A Chief Judge needs the full breakdown to defend a placement if a competitor challenges it.
 
 ## What Changes
 

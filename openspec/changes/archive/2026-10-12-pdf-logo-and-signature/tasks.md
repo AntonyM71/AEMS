@@ -18,8 +18,8 @@
 
 ## 4. Signature block
 
-- [x] 4.1 Write failing tests for `phase_pdf`: `signed=true` with a stored signature contains `Head Judge`, today's date, and one image object more than unsigned; `signed=true` with no signature contains `Head Judge` and no image; `signed` omitted contains no `Head Judge`; a phase with unlocked runs still gets the block when signed
-- [x] 4.2 Add the optional `signed: bool = False` query parameter to `phase_pdf` and a `draw_signature_block` helper: 70 mm wide, right-aligned, the image at most 20 mm tall or an empty space, a rule, then "Head Judge" and the date; move to a new page if `will_page_break` says the block would split. Verify the 4.1 tests pass
+- [x] 4.1 Write failing tests for `phase_pdf`: `signed=true` with a stored signature contains `Chief Judge`, today's date, and one image object more than unsigned; `signed=true` with no signature contains `Chief Judge` and no image; `signed` omitted contains no `Chief Judge`; a phase with unlocked runs still gets the block when signed
+- [x] 4.2 Add the optional `signed: bool = False` query parameter to `phase_pdf` and a `draw_signature_block` helper: 70 mm wide, right-aligned, the image at most 20 mm tall or an empty space, a rule, then "Chief Judge" and the date; move to a new page if `will_page_break` says the block would split. Verify the 4.1 tests pass
 - [x] 4.3 Generate a signed PDF whose table ends near the bottom of a page; verify by eye that the block moves whole onto the next page, under the header and logo
 
 ## 5. API client
@@ -28,12 +28,12 @@
 
 ## 6. Webapp
 
-- [x] 6.1 Write a failing MSW-backed test in `PhaseScoretable.test.tsx`: turning on "Signed by head judge" and clicking "Create PDF" requests `phase_pdf/:phaseId` with `signed=true`, and with the switch off the request does not carry `signed=true`
-- [x] 6.2 Add the "Signed by head judge" `Switch` next to "Create PDF" in `PhaseScoretable.tsx` and append `signed=true` in `downloadFile` when it is on; verify the 6.1 test passes
+- [x] 6.1 Write a failing MSW-backed test in `PhaseScoretable.test.tsx`: turning on "Signed by chief judge" and clicking "Create PDF" requests `phase_pdf/:phaseId` with `signed=true`, and with the switch off the request does not carry `signed=true`
+- [x] 6.2 Add the "Signed by chief judge" `Switch` next to "Create PDF" in `PhaseScoretable.tsx` and append `signed=true` in `downloadFile` when it is on; verify the 6.1 test passes
 - [x] 6.3 Write failing tests for a new `CompetitionImages` component: with a competition selected, uploading a PNG to the Logo card sends it to the logo endpoint and then shows the preview; delete removes the preview; a `415` response shows the server's message in an alert
-- [x] 6.4 Implement `CompetitionImages`, with Logo and Head Judge Signature cards each holding a preview, upload, and delete, and a cache-busting version on the preview `src`. Add it to `Admin.tsx` in a "Competition Logo and Signature" accordion with a competition-only selector. Verify the 6.3 tests pass and `npm run precommit` is clean
+- [x] 6.4 Implement `CompetitionImages`, with Logo and Chief Judge Signature cards each holding a preview, upload, and delete, and a cache-busting version on the preview `src`. Add it to `Admin.tsx` in a "Competition Logo and Signature" accordion with a competition-only selector. Verify the 6.3 tests pass and `npm run precommit` is clean
 
 ## 7. End to end
 
-- [x] 7.1 Add a Playwright test in `e2e/`: create a competition with a unique name, upload a logo and signature on the Admin page and see both previews, then download a signed phase results PDF and verify the response is a PDF that contains `Head Judge`; delete the signature and verify the preview disappears
-- [x] 7.2 Run the backend suite (`uv run python -m pytest`), `uv run ruff check .`, the webapp suite (`npm test`), and the new e2e test; verify all pass. Backend 433 passed, ruff clean, e2e passed in Chromium and Firefox. Webapp 447 of 448 passed: the one failure, `HeadJudge › stops re-rendering when the paddler has no scoresheet`, also fails on unchanged `main` in full runs and passes alone, and is tracked as #577
+- [x] 7.1 Add a Playwright test in `e2e/`: create a competition with a unique name, upload a logo and signature on the Admin page and see both previews, then download a signed phase results PDF and verify the response is a PDF that contains `Chief Judge`; delete the signature and verify the preview disappears
+- [x] 7.2 Run the backend suite (`uv run python -m pytest`), `uv run ruff check .`, the webapp suite (`npm test`), and the new e2e test; verify all pass. Backend 433 passed, ruff clean, e2e passed in Chromium and Firefox. Webapp 447 of 448 passed: the one failure, `ChiefJudge › stops re-rendering when the paddler has no scoresheet`, also fails on unchanged `main` in full runs and passes alone, and is tracked as #577

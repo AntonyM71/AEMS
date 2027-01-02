@@ -85,7 +85,7 @@ Work the shift out from the tower's constants rather than hard-coding it. The ru
 ## Risks / Trade-offs
 
 - [Client-side ties may not match the server's tie-break once in-progress runs differ] → Ties fall back to the server's order. Equal locked totals are rare, and the tower corrects itself once the runs are locked.
-- [A burst of locks, such as a head judge locking a whole heat, queues many climbs, each up to ~8 s] → Drop queued climbs older than the newest standings once the queue holds more than 3, and redraw in place instead.
+- [A burst of locks, such as a chief judge locking a whole heat, queues many climbs, each up to ~8 s] → Drop queued climbs older than the newest standings once the queue holds more than 3, and redraw in place instead.
 - [The run status socket delivers a message before the refetch sees the save] → The server saves before broadcasting, which `useAthleteRunScores` already relies on, and the 1 s coalescing delay adds margin.
 - [Each reload of a large phase holds a server worker for about a second, and judges' submissions on that worker wait] → The tower reloads only on run broadcasts (coalesced) and on reconnect, never on a timer. Each open overlay page reloads once per burst, so keep to one overlay page per broadcast output. #559 removes the quadratic cost at its source.
 - [The run corner moving mid-run could distract viewers] → It only moves when the operator toggles the tower, never on its own.

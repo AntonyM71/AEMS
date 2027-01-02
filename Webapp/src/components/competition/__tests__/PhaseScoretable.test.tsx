@@ -221,7 +221,7 @@ describe("PhaseScoreTable", () => {
 			if (switchedOn) {
 				await user.click(
 					screen.getByRole("checkbox", {
-						name: "Signed by head judge"
+						name: "Signed by chief judge"
 					})
 				)
 			}

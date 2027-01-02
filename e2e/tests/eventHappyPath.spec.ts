@@ -82,7 +82,7 @@ const countSavedMoves = async (
 	).moves.length
 
 // One pass through a competition as the venue runs it: import a start list,
-// two scribes score a run, the head judge sees the combined score, and the
+// two scribes score a run, the chief judge sees the combined score, and the
 // results and PDF reflect it.
 test("an uploaded competition can be judged by two scribes and produces results", async ({
 	browser,
@@ -123,10 +123,10 @@ test("an uploaded competition can be judged by two scribes and produces results"
 		competitionName,
 		"scribe-button-2"
 	)
-	const headJudge = await openRolePage(
+	const chiefJudge = await openRolePage(
 		browser,
 		competitionName,
-		"head-judge-button"
+		"chief-judge-button"
 	)
 
 	const shownName = await scribe1
@@ -165,7 +165,7 @@ test("an uploaded competition can be judged by two scribes and produces results"
 	expect(scored.ranking).toBe(1)
 	expect(scored.total_score).toBe(runMean)
 
-	await expect(headJudge.getByTestId("final-score-value")).toHaveText(
+	await expect(chiefJudge.getByTestId("final-score-value")).toHaveText(
 		runMean.toFixed(2),
 		{ timeout: 10000 }
 	)

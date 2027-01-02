@@ -66,7 +66,7 @@ const createCompetitionWithPhase = async (request: APIRequestContext) => {
 	return { competitionId, competitionName, phaseId, phaseName }
 }
 
-test.describe("Competition logo and head judge signature", () => {
+test.describe("Competition logo and chief judge signature", () => {
 	test("uploaded images appear on a signed phase PDF and can be deleted", async ({
 		page,
 		request
@@ -91,7 +91,7 @@ test.describe("Competition logo and head judge signature", () => {
 			buffer: LOGO_PNG
 		})
 		await imagesAccordion
-			.getByLabel("Upload Head Judge Signature")
+			.getByLabel("Upload Chief Judge Signature")
 			.setInputFiles({
 				name: "signature.png",
 				mimeType: "image/png",
@@ -99,7 +99,7 @@ test.describe("Competition logo and head judge signature", () => {
 			})
 		await expect(imagesAccordion.getByAltText("Logo")).toBeVisible()
 		await expect(
-			imagesAccordion.getByAltText("Head Judge Signature")
+			imagesAccordion.getByAltText("Chief Judge Signature")
 		).toBeVisible()
 
 		const pdfAccordion = page
@@ -115,7 +115,7 @@ test.describe("Competition logo and head judge signature", () => {
 			.click({ timeout: 15000 })
 		await page.getByRole("option", { name: phaseName }).click()
 		await pdfAccordion
-			.getByRole("checkbox", { name: "Signed by head judge" })
+			.getByRole("checkbox", { name: "Signed by chief judge" })
 			.check()
 		// The button opens the PDF in a new tab, so listen on the context.
 		const pdfRequest = page
@@ -139,10 +139,10 @@ test.describe("Competition logo and head judge signature", () => {
 		expect(countImages(await unsignedPdf.body())).toBe(1)
 
 		await imagesAccordion
-			.getByRole("button", { name: "Delete Head Judge Signature" })
+			.getByRole("button", { name: "Delete Chief Judge Signature" })
 			.click()
 		await expect(
-			imagesAccordion.getByAltText("Head Judge Signature")
+			imagesAccordion.getByAltText("Chief Judge Signature")
 		).toHaveCount(0)
 		const signatureAfterDelete = await request.get(
 			`${BACKEND_URL}/competition_management/competition/${competitionId}/image/signature`

@@ -13,7 +13,7 @@ import { ImageKind } from "../../redux/services/aemsApi"
 
 const IMAGES: { kind: ImageKind; label: string }[] = [
 	{ kind: "logo", label: "Logo" },
-	{ kind: "signature", label: "Head Judge Signature" }
+	{ kind: "signature", label: "Chief Judge Signature" }
 ]
 
 export const CompetitionImages = () => {

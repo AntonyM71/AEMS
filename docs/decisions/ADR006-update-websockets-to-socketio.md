@@ -44,7 +44,7 @@ Each logical data channel becomes a Socket.IO namespace:
 | Channel | Namespace | Direction |
 |---|---|---|
 | Timer updates | `/timer` | Timer → Server → Browsers |
-| Run status | `/run_status` | Head Judge ↔ Server → All |
+| Run status | `/run_status` | Chief Judge ↔ Server → All |
 | Scored moves | `/current_scores` | HTTP endpoint → Server → Browsers |
 | Broadcast control | `/broadcast_control` | Controller ↔ Server → Arena |
 

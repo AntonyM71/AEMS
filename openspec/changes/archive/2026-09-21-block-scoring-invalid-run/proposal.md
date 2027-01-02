@@ -7,7 +7,7 @@ A heat's paddlers can have different run counts (e.g. one athlete scored for 2 r
 ## What Changes
 
 - The scribe screen now shows an error Alert naming the athlete and their run count when the currently selected run doesn't exist for that athlete (selected run number exceeds the athlete's own `number_of_runs`).
-- Move-entry buttons are disabled while on such an invalid run, reusing the same `isRunLocked` disabling mechanism already used for a head-judge-locked run.
+- Move-entry buttons are disabled while on such an invalid run, reusing the same `isRunLocked` disabling mechanism already used for a chief-judge-locked run.
 - The scribe screen's auto-submit-scores effect skips submission while on an invalid run, so no score is persisted for that run/athlete combination.
 - The out-of-range check (`isRunOutOfRangeForAthlete`) is extracted into a shared helper in `InfoBar.tsx`, reused by both the new Scribe.tsx block and the pre-existing red-text display in `Runselector.tsx` (that red-text display itself is unchanged).
 
