@@ -18,7 +18,7 @@ AEMS (Athlete and Event Management System) manages freestyle kayaking competitio
 ### Stakeholders
 
 - Competition Organizers
-- Head Judges
+- Chief Judges
 - Judges/Scribes
 - Athletes
 - Technical Administrators
@@ -49,7 +49,7 @@ AEMS (Athlete and Event Management System) manages freestyle kayaking competitio
 ```mermaid
 C4Context
     Person(admin, "Competition Admin", "Manages events and uploads participant data")
-    Person(headJudge, "Head Judge", "Reviews and oversees scoring")
+    Person(chiefJudge, "Chief Judge", "Reviews and oversees scoring")
     Person(judge, "Judge", "Inputs scores for athletes")
     Person(athlete, "Athlete", "Views results and PDF outputs")
 
@@ -60,7 +60,7 @@ C4Context
 
     Rel(admin, aems, "Manages competitions and uploads CSV data using")
     Rel(judge, aems, "Inputs scores using")
-    Rel(aems, headJudge, "Provides judges' scores to")
+    Rel(aems, chiefJudge, "Provides judges' scores to")
     Rel(aems, athlete, "Generates PDF outputs for")
     Rel(registration, aems, "Provides initial athlete & event data to", "CSV")
     Rel(aems, broadcastMgmt, "Provides broadcast overlay data to")
@@ -71,7 +71,7 @@ C4Context
 
 The system context diagram shows the key users and their interactions with AEMS:
 
-- **Head Judge**: Manages competition setup, reviews scores, generates reports
+- **Chief Judge**: Manages competition setup, reviews scores, generates reports
 - **Judge/Scribe**: Inputs scores for athletes using touch interface
 - **Athlete**: Views results and receives PDF outputs
 - **External Registration System**: Provides initial competition data via CSV
@@ -85,7 +85,7 @@ The system operates in the context of freestyle kayaking competitions, managing:
 - Competition creation and configuration from CSV data
 - Participant registration and heat management
 - Real-time scoring with judge validation
-- Score review and approval by Head Judge
+- Score review and approval by Chief Judge
 - Results calculation and publication
 - PDF generation for official documentation
 
@@ -117,7 +117,7 @@ The solution follows these key principles:
 ```mermaid
 C4Container
     Person(admin, "Competition Admin")
-    Person(judge, "Judge / Head Judge")
+    Person(judge, "Judge / Chief Judge")
     Person(athlete, "Athlete")
     System_Ext(registration, "External Registration System")
     System_Ext(broadcastMgmt, "Broadcast Management System")
@@ -159,7 +159,7 @@ The container diagram shows the high-level technical components:
 #### Web Application
 
 - Competition Management Components
-- Role-based Interfaces (Head Judge, Judge/Scribe)
+- Role-based Interfaces (Chief Judge, Judge/Scribe)
 - Real-time Scoring Interface with touch optimization
 - Socket.IO client with automatic reconnection
 - PDF Generation Interface
@@ -192,7 +192,7 @@ The container diagram shows the high-level technical components:
 
 ### Competition Setup Scenario
 
-1. Head Judge uploads competition data (CSV)
+1. Chief Judge uploads competition data (CSV)
 2. System validates and processes athlete data
 3. Competition structure created in database
 4. Heats and phases automatically generated
@@ -203,9 +203,9 @@ The container diagram shows the high-level technical components:
 1. Judge accesses scoring interface on tablet
 2. Real-time score input with touch-optimized controls
 3. Socket.IO broadcasts updates to all connected clients
-4. Head Judge receives immediate notifications
+4. Chief Judge receives immediate notifications
 5. Score validation and temporary storage
-6. Head Judge reviews and locks in final scores
+6. Chief Judge reviews and locks in final scores
 7. PDF generation available for results
 
 ### Network Disconnection Scenario
@@ -289,7 +289,7 @@ Network Configuration:
 - **Heat Results**: Individual heat scoresheets with judge scores
 - **Phase Results**: Summary results for competition phases
 - **Competition Results**: Final rankings and full results
-- Manual generation by Head Judge or Admin
+- Manual generation by Chief Judge or Admin
 - Regeneration capability after score corrections
 - Formatted for official documentation
 
@@ -405,9 +405,9 @@ Network Configuration:
 - **Phase**: A stage in the competition (preliminaries, semifinals, finals)
 - **Run**: An individual athlete's performance in a heat
 - **Scribe**: User role for recording scores on behalf of judges
-- **Head Judge**: User role for overseeing competition and approving scores
+- **Chief Judge**: User role for overseeing competition and approving scores
 - **Scoresheet**: Template defining scoring criteria and structure
-- **Lock In**: Head Judge action to finalize and approve scores
+- **Lock In**: Chief Judge action to finalize and approve scores
 - **Socket.IO**: Real-time communication library, built on WebSocket with an HTTP long-polling fallback, used for live updates (see ADR006)
 - **Offline Network**: Local network operation without internet connectivity
 - **Graphics Pack**: A set of JSON component manifests and PNG frame sequences served by the Graphics Server for broadcast overlays (see ADR005)

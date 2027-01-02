@@ -113,6 +113,8 @@ Unit tests are appropriate for: common utilities, key business logic (scoring al
 
 Style and design rules for implementers and reviewers — functional-first design, comments and docstrings, ADR content — are in [CODING_STANDARDS.md](CODING_STANDARDS.md). Reviewers enforce them.
 
+Before changing anything users see in the Webapp, read [DESIGN.md](DESIGN.md): what each screen is for, what the colours mean, and the rules for touch targets and theming.
+
 ## Spec-Driven Development (OpenSpec)
 
 Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec), not straight to code. Propose a change (`/opsx:propose` in Claude Code, `$openspec-propose` in Codex, `/opsx-propose` in GitHub Copilot), which writes a proposal, a spec delta under `openspec/changes/<name>/specs/`, and a task list; get it reviewed; implement via `/opsx:apply`; then `/opsx:archive` to merge the delta into the canonical spec under `openspec/specs/`. This supersedes the older ad-hoc `docs/superpowers/specs` + `docs/superpowers/plans` workflow (removed — its still-relevant content was folded into `openspec/specs/` and new ADRs) — `openspec/specs/` is now the source of truth for what the system must do. ADRs in [docs/decisions/](docs/decisions/) are unaffected: they record *why* a past decision was made, OpenSpec records *what* the system does now — don't duplicate one in the other. ADR content rules are in [CODING_STANDARDS.md](CODING_STANDARDS.md#adrs).

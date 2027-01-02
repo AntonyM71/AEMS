@@ -6,7 +6,7 @@ import { server } from "../../../mocks/server"
 import { defaultOverlayControllerState } from "../../Interfaces"
 import Arena from "../arena"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 const broadcast = (state: Partial<typeof defaultOverlayControllerState>) =>
 	act(() => {
@@ -147,7 +147,7 @@ describe("Arena", () => {
 		)
 	})
 
-	it("shows DNS on the live score when the head judge marks the run did-not-start", async () => {
+	it("shows DNS on the live score when the chief judge marks the run did-not-start", async () => {
 		renderWithProviders(<Arena />)
 		await waitFor(() =>
 			expect(socketHub.openCount("broadcast_control")).toBeGreaterThan(0)
@@ -186,26 +186,26 @@ describe("Arena", () => {
 		)
 	})
 
-	describe("following the head judge", () => {
-		const headJudgeAthlete = {
+	describe("following the chief judge", () => {
+		const chiefJudgeAthlete = {
 			id: "athlete-2",
 			first_name: "Sam",
 			last_name: "Jones",
 			bib: "7",
 			scoresheet: "sheet-1"
 		}
-		const headJudgePosition = {
+		const chiefJudgePosition = {
 			competitionId: "comp-1",
 			heatId: "2",
-			athlete: headJudgeAthlete,
+			athlete: chiefJudgeAthlete,
 			runNumber: 1
 		}
 
-		const publishPosition = (position = headJudgePosition) =>
+		const publishPosition = (position = chiefJudgePosition) =>
 			act(() => {
 				socketHub.emit(
-					"head_judge_selection",
-					"head_judge_selection",
+					"chief_judge_selection",
+					"chief_judge_selection",
 					position
 				)
 			})
@@ -222,17 +222,17 @@ describe("Arena", () => {
 			broadcast({
 				selectedHeat: "1",
 				selectedAthlete,
-				followHeadJudge: true,
+				followChiefJudge: true,
 				...state
 			})
 			await waitFor(() =>
 				expect(
-					socketHub.openCount("head_judge_selection")
+					socketHub.openCount("chief_judge_selection")
 				).toBeGreaterThan(0)
 			)
 		}
 
-		it("shows the head judge's paddler without the controller emitting anything", async () => {
+		it("shows the chief judge's paddler without the controller emitting anything", async () => {
 			await renderFollowingArena()
 
 			publishPosition()
@@ -241,27 +241,27 @@ describe("Arena", () => {
 			expect(screen.queryByText("RIVERA")).not.toBeInTheDocument()
 		})
 
-		it("shows the controller's athlete until a head judge position arrives", async () => {
+		it("shows the controller's athlete until a chief judge position arrives", async () => {
 			await renderFollowingArena()
 
 			expect(await screen.findByText("RIVERA")).toBeInTheDocument()
 		})
 
-		it("asks the head judge for its position on entering follow, and adopts the answer", async () => {
+		it("asks the chief judge for its position on entering follow, and adopts the answer", async () => {
 			await renderFollowingArena()
 
 			act(() => {
-				socketHub.emit("head_judge_selection", "connect")
+				socketHub.emit("chief_judge_selection", "connect")
 			})
-			expect(socketHub.emittedOn("head_judge_selection")).toContainEqual([
-				"request_head_judge_selection"
-			])
+			expect(socketHub.emittedOn("chief_judge_selection")).toContainEqual(
+				["request_chief_judge_selection"]
+			)
 
 			publishPosition()
 			expect(await screen.findByText("JONES")).toBeInTheDocument()
 		})
 
-		it("shows the head judge's heat in the heat summary", async () => {
+		it("shows the chief judge's heat in the heat summary", async () => {
 			await renderFollowingArena({ showHeatSummary: true })
 
 			publishPosition()
@@ -284,7 +284,7 @@ describe("Arena", () => {
 			).toBeInTheDocument()
 		})
 
-		it("ignores the head judge's athlete and heat after returning to Manual", async () => {
+		it("ignores the chief judge's athlete and heat after returning to Manual", async () => {
 			await renderFollowingArena({
 				selectedHeat: "",
 				showHeatSummary: true

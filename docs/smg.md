@@ -79,7 +79,7 @@ Key user journeys to test manually:
    - Judge score entry
    - Real-time score updates
    - Score validation and correction
-   - Head judge review and approval
+   - Chief judge review and approval
 
 3. **Network Resilience**
    - Disconnect/reconnect during scoring

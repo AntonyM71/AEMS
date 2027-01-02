@@ -9,15 +9,15 @@ It drives a real browser through one throwaway competition, **ZZ Smoke Test
 YYYY-MM-DD** (today's date):
 
 1. Admin imports a three-athlete start list.
-2. Two scribes score a run; the head judge shows the average.
-3. The head judge locks the run; both scribes see it live and can't score; unlock.
+2. Two scribes score a run; the chief judge shows the average.
+3. The chief judge locks the run; both scribes see it live and can't score; unlock.
 4. Phase and heat results PDFs generate.
 5. A scored athlete moves heat and keeps their scores.
 6. The Arena, Overlay, Commentator and Score pages load.
 
 It fails on any page error or server 5xx, except 502s from the optional graphics
-server. It never changes the broadcast controller, but its head judge page does
-publish a position: any Arena or Overlay screen set to follow the head judge
+server. It never changes the broadcast controller, but its chief judge page does
+publish a position: any Arena or Overlay screen set to follow the chief judge
 will jump to the smoke heat while it runs.
 
 ## Running it

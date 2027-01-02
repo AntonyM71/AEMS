@@ -28,7 +28,7 @@ AEMS manages freestyle kayaking competitions, from local club events to full ICF
 - ✅ **Offline Operation** - Works on local networks without internet connectivity, and reconnects on its own after a network drop
 - ✅ **Touch-Optimized Interface** - Designed for tablet devices used by judges
 - ✅ **Automatic Backup & Recovery** - Built-in data protection and recovery systems
-- ✅ **Role-Based Access** - Separate interfaces for Head Judges, Scribes, and Administrators
+- ✅ **Role-Based Access** - Separate interfaces for Chief Judges, Scribes, and Administrators
 - ✅ **Hardware Timing Integration** - Bespoke timing boxes with Raspberry Pi integration for precise timing control
 - ✅ **Arena Display Screens** - Live competition data feeds for spectator displays and venue screens
 - ✅ **Broadcast Overlay Support** - Real-time data feeds for live streaming and broadcast integration

@@ -2,7 +2,7 @@
 
 ## Context:
 
-The same competition data appears on several screens that look nothing alike: the broadcast overlay (animated artwork keyed over video), the arena venue screen (large, opaque, high-contrast panels), the head judge view, and a CSS fallback that the overlay draws when the graphics server is unavailable. An athlete's name, the live run score, the run counter, the timer, the heat start list and the phase results are each needed on two or more of these.
+The same competition data appears on several screens that look nothing alike: the broadcast overlay (animated artwork keyed over video), the arena venue screen (large, opaque, high-contrast panels), the chief judge view, and a CSS fallback that the overlay draws when the graphics server is unavailable. An athlete's name, the live run score, the run counter, the timer, the heat start list and the phase results are each needed on two or more of these.
 
 Each of those pieces has non-trivial data behaviour: queries keyed on the current selection, Socket.IO subscriptions, averaging scores across judges, locked and did-not-start states. The screens differ only in how that data is framed: animation, surface, size, position, and colours.
 

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 
 /**
  * Picks a competition then a heat on any page showing the heat selectors
- * (judging, scribe, head judge).
+ * (judging, scribe, chief judge).
  */
 export async function selectCompetitionAndHeat(
 	page: Page,

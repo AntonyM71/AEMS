@@ -12,7 +12,7 @@ See proposal.md for why. The pieces this builds on:
 - `_score_judge_run` in `scoring_logic.py` groups scored moves by (move, direction), sums
   `move value + distinct bonuses` per group, and returns the sum and the highest group value.
   `_score_run` takes the mean across judges. The webapp mirrors this in
-  `utils/scoringUtils.ts` for the scribe's live score and the head judge's per-judge totals,
+  `utils/scoringUtils.ts` for the scribe's live score and the chief judge's per-judge totals,
   so every scoring rule lands twice.
 - A move's `direction` (`LR`, `FB`, `S`) already decides both how its card renders
   (`MoveCard.tsx` looks up `directionButtons[direction]`) and which value it scores
@@ -25,7 +25,7 @@ See proposal.md for why. The pieces this builds on:
 ## Goals / Non-Goals
 
 **Goals:**
-- Score an ICF squirt run correctly from the existing scribe, head judge and results flows.
+- Score an ICF squirt run correctly from the existing scribe, chief judge and results flows.
 - Leave surface-boat scoring byte-for-byte unchanged: no new required fields, no migration
   that rewrites rows, a missing multiplier is 1.0.
 - Keep the server and client scoring mirrors in step with the same test vectors.
@@ -62,7 +62,7 @@ already is "one instance of one move by one judge", which is exactly the grain o
 
 Whole seconds, rounded down from the hold. Appendix 4 says only "calculated in seconds"; the
 rules body never mentions Mush and rounds nothing but the final run score. Rounding down is the
-conservative reading and keeps the stepper an integer. If a head judge rules otherwise it is a
+conservative reading and keeps the stepper an integer. If a chief judge rules otherwise it is a
 one-line change in the scribe; the server stores whatever integer it is sent.
 
 ### Best two instances, as an exception to the dedupe
@@ -90,8 +90,8 @@ Alternatives:
   lifetime is not a scoring row's lifetime. Rejected for a few lines saved.
 - Storing the depth as a scored move. A multiplier is not additive; every reader would need to
   special-case it out of the sum. Rejected.
-- Head-judge-only entry. Rule 10.6.3 applies the multiplier per IJCFR before averaging, and
-  the recommended UX (each judge records, head judge sees disagreement) needs per-judge
+- Chief-judge-only entry. Rule 10.6.3 applies the multiplier per IJCFR before averaging, and
+  the recommended UX (each judge records, chief judge sees disagreement) needs per-judge
   values. Rejected.
 
 Appendix 6 describes "a scale of 1.0, 1.1, 1.2 (...) to 2.0" and then defines six anchor
@@ -101,7 +101,7 @@ stored as a numeric with one decimal place and validated as `round(m * 10)` in 1
 
 The request model `AddUpdateScoredMovesRequest` gains `mystery_multiplier: float | None`
 with that validation. Read-back `ScoredMovesAndBonusesResponse` (and so the socket broadcast)
-gains `mystery_multipliers`, a map of judge id to value, because the head judge screen merges
+gains `mystery_multipliers`, a map of judge id to value, because the chief judge screen merges
 every judge's moves into one stream state and needs each judge's depth from it; `JudgeMoves`
 and `JudgeScores` gain a single `mystery_multiplier` for the heat score table. Both the heat
 and the phase score paths load the multipliers, since rankings read the phase path. The scoresheet's flag is not consulted
@@ -115,7 +115,7 @@ result", the judge's sum, and the tie-break is "highest scoring move including b
 is a move's value, not a run's. Keeping the move unmultiplied also keeps the tie-break
 comparable between judges who recorded different depths.
 
-The per-judge total is rounded to two decimals because the head judge screen shows it
+The per-judge total is rounded to two decimals because the chief judge screen shows it
 directly: 45 × 1.4 is 62.99999999999999 in floating point, and the run mean's own rounding
 does not help a number displayed before it is averaged. The client mirror rounds the same way.
 
@@ -123,7 +123,7 @@ does not help a number displayed before it is averaged. The client mirror rounds
 
 A boolean on `scoreSheet`, default false, exposed on the scoresheet CRUD schemas and set by a
 checkbox in the builder. The scribe shows the depth control when the current athlete's sheet
-has it on; the head judge shows the depth column on the same condition.
+has it on; the chief judge shows the depth column on the same condition.
 
 Alternative: infer "squirt" from the presence of a `T` move. Works for the ICF sheet and
 nothing else, and ties two unrelated rules together. Rejected.
@@ -161,7 +161,7 @@ The approved mockup (session scratchpad, `squirt-scribe.html`) is the reference:
 - Live score: `CurrentScore` shows the multiplied total and, when a multiplier sheet is in use,
   the `sum × multiplier` line beneath it.
 
-### Head judge
+### Chief judge
 
 `useJudgeScores` already builds a per-judge total from the socket stream; the stream payload
 gains `mystery_multiplier`, the total is multiplied, and the per-judge box shows the depth
@@ -173,7 +173,7 @@ beside it on multiplier sheets.
 - [A `T` move on a sheet whose judges use an old webapp build] → the old `MoveCard` has no
   `T` branch and would throw. All tablets at a venue run the same build from the venue server,
   and the squirt sheet is new, so this cannot meet existing data. No guard added.
-- [Judge forgets to set the depth] → defaults to 1.0, and the head judge sees every judge's
+- [Judge forgets to set the depth] → defaults to 1.0, and the chief judge sees every judge's
   depth, so a 1.0 beside two 1.6s is visible before the run is locked.
 - [Hold button pressed by accident] → it adds an instance of 0 seconds worth 0; the row is
   visible and deletable like any scored move.
@@ -183,15 +183,15 @@ beside it on multiplier sheets.
 - [Migration on a live venue database] → three additive statements (nullable column, boolean
   with default, new table). No data rewrite; rollback is the reverse.
 
-## Readings to confirm with a head judge
+## Readings to confirm with a chief judge
 
 The rules do not settle these. Each is implemented as below; confirm before the first squirt
-event, and if a head judge rules differently, each is a contained change.
+event, and if a chief judge rules differently, each is a contained change.
 
 - **Depth per judge.** Rule 10.6.3.b speaks of "the deepest mystery move level of the run",
   which reads as one fact per run. Recording it per judge follows the order of 10.6.3 (each
   judge's sum, multiplied, then averaged), but when judges disagree on depth
-  `mean(sᵢ × mᵢ)` differs from `m × mean(sᵢ)`. The head judge screen shows every judge's depth
+  `mean(sᵢ × mᵢ)` differs from `m × mean(sᵢ)`. The chief judge screen shows every judge's depth
   so disagreement is visible before a run is locked.
 - **Mush multiplied.** Appendix 4 says Mush's best two "count for technical score", and
   "technical score" is not defined in the rules text. Mush is a basic move in the 10.6.3.a sum,
@@ -230,7 +230,7 @@ are not moved today either; that is a pre-existing gap and stays out of scope.
 
 Heat scores, phase scores and the read-back all load depths through one query that joins
 `runMultipliers` to the phase's scoresheet and keeps rows only where `uses_mystery_multiplier` is
-true. One source of truth means the scribe, head judge, PDFs and broadcast cannot disagree, and
+true. One source of truth means the scribe, chief judge, PDFs and broadcast cannot disagree, and
 turning the flag off and on again loses nothing because rows are never deleted by it. The
 alternative, having the scribe stop sending a depth when the flag is off, leaves depths that are
 already stored inflating scores.
@@ -269,17 +269,17 @@ load, so a tap made then was dropped without any sign, and the loaded value then
 ### Results show the multiplied score only
 
 Heat and phase results and the PDFs print the run score, which is already multiplied, and do not
-show each judge's depth. The depth is visible to scribes and the head judge during the run.
+show each judge's depth. The depth is visible to scribes and the chief judge during the run.
 Showing it in the results would be a separate change.
 
 ### Accepted limits
 
 These were checked and are left as they are: a depth recorded for a judge slot beyond the
-configured judges is counted by the server but not shown by the head judge, which lists only the
+configured judges is counted by the server but not shown by the chief judge, which lists only the
 configured slots; the heat score path keys depths without the phase, relying on one phase per
 athlete per heat as the rest of the heat path does; two tablets on one judge number overwrite
 each other as a whole payload, depth included; a hold in progress is lost on a page reload; the
-head judge's average and the server's can differ by a cent only at exactly representable ties,
+chief judge's average and the server's can differ by a cent only at exactly representable ties,
 which needs about eight judges; and best-two applies per timed move, which matters only if a
 sheet ever carries two.
 

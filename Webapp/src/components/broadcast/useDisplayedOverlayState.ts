@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import {
 	useBroadcastControlStreamQuery,
-	useHeadJudgePositionStreamQuery
+	useChiefJudgePositionStreamQuery
 } from "../../redux/services/streamingApi"
 import {
 	defaultOverlayControllerState,
@@ -10,29 +10,29 @@ import {
 
 /**
  * The control state a display page renders: the relayed broadcast_control
- * state, with competition, heat, athlete and run taken from the head judge's
- * position while the controller has `followHeadJudge` on.
+ * state, with competition, heat, athlete and run taken from the chief judge's
+ * position while the controller has `followChiefJudge` on.
  */
 const useDisplayedOverlayState = (): OverlayControlState => {
 	const { data: controlState = defaultOverlayControllerState } =
 		useBroadcastControlStreamQuery()
-	const { data: headJudgePosition } = useHeadJudgePositionStreamQuery(
+	const { data: chiefJudgePosition } = useChiefJudgePositionStreamQuery(
 		undefined,
-		{ skip: !controlState.followHeadJudge }
+		{ skip: !controlState.followChiefJudge }
 	)
 
 	return useMemo(
 		() =>
-			controlState.followHeadJudge && headJudgePosition
+			controlState.followChiefJudge && chiefJudgePosition
 				? {
 						...controlState,
-						selectedCompetition: headJudgePosition.competitionId,
-						selectedHeat: headJudgePosition.heatId,
-						selectedAthlete: headJudgePosition.athlete,
-						selectedRun: headJudgePosition.runNumber
+						selectedCompetition: chiefJudgePosition.competitionId,
+						selectedHeat: chiefJudgePosition.heatId,
+						selectedAthlete: chiefJudgePosition.athlete,
+						selectedRun: chiefJudgePosition.runNumber
 				  }
 				: controlState,
-		[controlState, headJudgePosition]
+		[controlState, chiefJudgePosition]
 	)
 }
 
