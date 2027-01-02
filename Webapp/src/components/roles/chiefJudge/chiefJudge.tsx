@@ -5,7 +5,7 @@ import Modal from "@mui/material/Modal"
 import Paper from "@mui/material/Paper"
 import Skeleton from "@mui/material/Skeleton"
 import Stack from "@mui/material/Stack"
-import { ReactNode, useEffect, useMemo, useState } from "react"
+import { ReactNode, useMemo, useState } from "react"
 import { toast } from "react-hot-toast"
 import { useSelector } from "react-redux"
 import { v4 } from "uuid"
@@ -38,11 +38,7 @@ import { AthleteInfo } from "../scribe/InfoBar"
 import { PaddlerSelector } from "../scribe/InfoBar/PaddlerSelector"
 import { RunSelector } from "../scribe/InfoBar/Runselector"
 import { AvailableBonusType } from "../scribe/InfoBar/ScoredMove"
-import {
-	convertListToScoredBonusType,
-	convertListToScoredMovesType,
-	movesType
-} from "../scribe/Interfaces"
+import { movesType } from "../scribe/Interfaces"
 import { FinalScore } from "./FinalScore"
 import { JudgeCard } from "./JudgeCard"
 import LiveTimer from "./LiveTimer"
@@ -373,7 +369,7 @@ const JudgeCards = ({
 	</>
 )
 
-export default ({
+const ChiefJudge = ({
 	changeRunStatus = true,
 	showLiveTimer = false
 }: {
@@ -500,5 +496,7 @@ export default ({
 		</div>
 	)
 }
+
+export default ChiefJudge
 
 /** One judge's total for the run, with that judge's recorded depth applied. */
