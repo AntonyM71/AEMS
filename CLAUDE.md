@@ -37,6 +37,7 @@ uv venv && source .venv/bin/activate && uv sync   # first-time setup
 alembic upgrade head                              # apply migrations (REQUIRED before tests or running)
 uvicorn main:socket_app --reload                         # run dev server (http://localhost:8000, docs at /docs)
 uv run python -m pytest                           # run all backend tests
+uv run python -m pytest -q --no-cov               # same tests, short output (agents: prefer this)
 uv run python -m pytest path/to/test.py::test_fn # run a single test
 uv run ruff check .                               # lint
 uv run ruff format .                              # format
@@ -51,6 +52,7 @@ npm install
 npm start                    # next dev (http://localhost:3000)
 npm run build                # next build
 npm test                     # jest
+npm test -- --silent --coverage=false   # same tests, short output (agents: prefer this; drop --silent to see console output)
 npm test -- path/to/file     # run a single test file
 npx jest -t "test name"      # run tests matching a name
 npm run tsc                  # type-check
