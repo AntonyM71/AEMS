@@ -81,6 +81,18 @@ _Avoid_: Trick, available move
 Extra points a Scoresheet allows on a particular Move, such as Clean or Air.
 _Avoid_: Modifier
 
+**Bonus Type**:
+A Bonus's name across a whole Scoresheet, such as Huge. It appears as one column in the scoresheet builder and as one Bonus on each Move that offers it.
+_Avoid_: Bonus column
+
+**Includes**:
+A Bonus Type that is a superset of another: scoring it also scores the other, on each Move that offers that one for points. Huge includes Air. Both count in full, and the included Bonus can still be removed on its own.
+_Avoid_: Implies, parent bonus
+
+**Mutually Exclusive Bonuses**:
+Two Bonus Types that cannot both be scored on one Scored Move, such as Clean and SuperClean. Scoring one removes the other.
+_Avoid_: Excludes (in prose; it is the builder's label)
+
 **Direction**:
 The way a Move was performed: left, right, front, back, or single for a Move that has only one way to perform it. It decides which of the Move's two point values applies.
 
