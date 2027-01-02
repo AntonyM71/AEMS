@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -91,10 +91,10 @@ def _include_closure(name: str, includes: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def relationship_errors(
+def _name_errors(
     bonus_names: set[str], relationships: list[PydanticBonusRelationship]
 ) -> list[str]:
-    """Why this set of relationships cannot be saved; empty when it can."""
+    """Relationships naming an unknown bonus or relating a bonus to itself."""
     errors = [
         f"{name} is not a bonus on this scoresheet."
         for r in relationships
@@ -106,6 +106,38 @@ def relationship_errors(
         for r in relationships
         if r.bonus_name == r.related_bonus_name
     ]
+    return errors
+
+
+def _exclusion_errors(
+    name: str,
+    closure: set[str],
+    excludes: list[PydanticBonusRelationship],
+) -> list[str]:
+    """Mutually exclusive pairs that `name` would score together via includes."""
+    errors = []
+    for r in excludes:
+        pair = {r.bonus_name, r.related_bonus_name}
+        if not pair <= closure:
+            continue
+        if name in pair:
+            (other,) = pair - {name}
+            errors.append(
+                f"{name} includes {other}, which it is mutually exclusive with."
+            )
+        else:
+            errors.append(
+                f"{name} includes both {r.bonus_name} and "
+                f"{r.related_bonus_name}, which are mutually exclusive."
+            )
+    return errors
+
+
+def relationship_errors(
+    bonus_names: set[str], relationships: list[PydanticBonusRelationship]
+) -> list[str]:
+    """Why this set of relationships cannot be saved; empty when it can."""
+    errors = _name_errors(bonus_names, relationships)
     if errors:
         return errors
 
@@ -121,22 +153,8 @@ def relationship_errors(
         )
         if name in reachable:
             errors.append(f"{name} includes itself through a chain of includes.")
-            continue
-        closure = reachable | {name}
-        for r in excludes:
-            pair = {r.bonus_name, r.related_bonus_name}
-            if not pair <= closure:
-                continue
-            if name in pair:
-                (other,) = pair - {name}
-                errors.append(
-                    f"{name} includes {other}, which it is mutually exclusive with."
-                )
-            else:
-                errors.append(
-                    f"{name} includes both {r.bonus_name} and "
-                    f"{r.related_bonus_name}, which are mutually exclusive."
-                )
+        else:
+            errors += _exclusion_errors(name, reachable | {name}, excludes)
     return errors
 
 
@@ -224,7 +242,7 @@ def _delete_removed(db: Session, existing: dict, ids_to_remove: list[UUID]) -> N
 @scoresheet_router.get("/scoresheet/{scoresheet_id}/bonusRelationships")
 def get_bonus_relationships(
     scoresheet_id: UUID,
-    db: Session = Depends(get_transaction_session),
+    db: Annotated[Session, Depends(get_transaction_session)],
 ) -> list[PydanticBonusRelationship]:
     with db.begin():
         rows = (
@@ -251,7 +269,7 @@ def get_bonus_relationships(
 def add_update_scoresheet(
     scoresheet_id: str,
     scoresheet: AddUpdateScoresheetRequest,
-    db: Session = Depends(get_transaction_session),
+    db: Annotated[Session, Depends(get_transaction_session)],
 ) -> None:
     relationships = (
         None
