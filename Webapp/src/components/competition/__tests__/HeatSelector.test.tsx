@@ -129,6 +129,46 @@ describe("HeatSelector", () => {
 			expect(screen.getByTestId("add-heat-button")).toBeEnabled()
 		})
 	})
+	it("lists heats in natural order, with numbers compared as numbers", async () => {
+		const user = userEvent.setup()
+		server.use(
+			http.get("/api/heat", () =>
+				HttpResponse.json(
+					[
+						"Heat 10",
+						"Heat SQH2",
+						"Heat 2",
+						"Heat 1",
+						"Heat SQH1"
+					].map((name) => ({
+						id: name,
+						competition_id: "comp1",
+						name
+					}))
+				)
+			)
+		)
+		renderWithProviders(<HeatSelector />, {
+			preloadedState: {
+				competitions: {
+					selectedCompetition: "comp1",
+					selectedEvent: "",
+					selectedPhase: "",
+					selectedHeat: "",
+					numberOfRuns: 2
+				}
+			}
+		})
+		await user.click(await screen.findByRole("combobox"))
+		const options = await screen.findAllByRole("option")
+		expect(options.map((o) => o.textContent)).toEqual([
+			"Heat 1",
+			"Heat 2",
+			"Heat 10",
+			"Heat SQH1",
+			"Heat SQH2"
+		])
+	})
 	it("displays heats in select dropdown and allows selection", async () => {
 		const user = userEvent.setup()
 		// Mock the heat data

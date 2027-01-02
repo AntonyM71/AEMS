@@ -25,6 +25,7 @@ import {
 	usePartialUpdateOneByPrimaryKeyHeatIdPatchMutation
 } from "../../redux/services/aemsApi"
 import { HandlePostResponse } from "../../utils/rtkQueryHelper"
+import { sortByName } from "../broadcast/Cards/useCompetitionOverview"
 import { IdNameAutocomplete } from "./IdNameAutocomplete"
 import { SelectorPanel } from "./SelectorPanel"
 
@@ -65,12 +66,14 @@ const HeatSelector = ({ showDetailed = false }: { showDetailed?: boolean }) => {
 			/>
 			<SelectorPanel
 				entityLabel="Heat"
-				items={(data ?? [])
-					.filter((heat) => !!heat.name)
-					.map((heat) => ({
-						id: heat.id ?? "",
-						name: heat.name ?? ""
-					}))}
+				items={sortByName(
+					(data ?? [])
+						.filter((heat) => !!heat.name)
+						.map((heat) => ({
+							id: heat.id ?? "",
+							name: heat.name ?? ""
+						}))
+				)}
 				selectedValue={selectedHeat}
 				onSelect={onSelect}
 				isLoading={isLoading}

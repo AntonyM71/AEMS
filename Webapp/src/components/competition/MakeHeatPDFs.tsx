@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { useSelector } from "react-redux"
 import { getSelectedCompetition } from "../../redux/atoms/competitions"
 import { useGetManyHeatGetQuery } from "../../redux/services/aemsApi"
+import { sortByName } from "../broadcast/Cards/useCompetitionOverview"
 import { downloadHeatSummaryPDF } from "./HeatSummaryTable"
 import { SelectorDisplay } from "./MainSelector"
 
@@ -45,7 +46,7 @@ const HeatCheckBoxes = () => {
 	return (
 		<Paper sx={{ padding: "1em", height: "100%" }}>
 			<Grid container spacing={5}>
-				{data?.map((h) => {
+				{sortByName(data ?? []).map((h) => {
 					if (h?.id && h?.name) {
 						return (
 							<Grid key={h.id}>

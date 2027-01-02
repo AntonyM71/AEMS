@@ -38,6 +38,7 @@ import {
 	usePartialUpdateOneByPrimaryKeyAthleteheatIdPatchMutation
 } from "../../redux/services/aemsApi"
 import { HandlePostResponse } from "../../utils/rtkQueryHelper"
+import { sortByName } from "../broadcast/Cards/useCompetitionOverview"
 
 const openPdf = (path: string) =>
 	window.open(
@@ -626,7 +627,7 @@ export const AddAthletesToHeat = (props: {
 			{props.showHeat && (
 				<Grid size={colWidth}>
 					<HeatSelect
-						heats={heatData ?? []}
+						heats={sortByName(heatData ?? [])}
 						value={newHeat}
 						onChange={onSelectHeat}
 					/>
