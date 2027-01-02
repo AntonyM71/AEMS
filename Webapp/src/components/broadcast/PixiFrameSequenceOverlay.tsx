@@ -240,6 +240,7 @@ const PixiFrameSequenceOverlay = ({
 
 			sprite.texture = texture
 			fitSpriteToContainer(texture)
+			appRef.current?.render()
 		},
 		[fitSpriteToContainer]
 	)
@@ -368,7 +369,8 @@ const PixiFrameSequenceOverlay = ({
 					antialias: true,
 					backgroundAlpha: 0,
 					resizeTo: container,
-					autoDensity: true
+					autoDensity: true,
+					autoStart: false
 				})
 			} catch (error) {
 				if (!isDisposed) {
