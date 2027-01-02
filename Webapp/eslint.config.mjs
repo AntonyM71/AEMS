@@ -96,7 +96,7 @@ export default [
 			"comma-dangle": "warn",
 
 			complexity: [
-				"warn",
+				"error",
 				{
 					max: 10
 				}
