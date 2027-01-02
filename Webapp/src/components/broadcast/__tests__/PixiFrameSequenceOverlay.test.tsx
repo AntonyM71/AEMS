@@ -15,10 +15,13 @@ jest.mock("pixi.js", () => {
 		height: 0,
 		texture
 	})
+	const init = jest.fn(() => Promise.resolve())
+	const renderCanvas = jest.fn()
 	const createApplication = () => ({
 		canvas: document.createElement("canvas"),
 		stage: { addChild: jest.fn() },
-		init: () => Promise.resolve(),
+		init,
+		render: renderCanvas,
 		destroy: () => undefined
 	})
 
@@ -28,7 +31,9 @@ jest.mock("pixi.js", () => {
 		Sprite: jest.fn(createSprite),
 		Texture: { EMPTY: createTexture(), from: textureFrom },
 		Assets: { load: assetsLoad },
-		__mockTextureFrom: textureFrom
+		__mockTextureFrom: textureFrom,
+		__mockInit: init,
+		__mockRenderCanvas: renderCanvas
 	}
 })
 
@@ -37,10 +42,14 @@ jest.mock("pixi.js", () => {
 // are smuggled out through the module's exports and read back once here.
 const {
 	__mockTextureFrom: mockTextureFrom,
+	__mockInit: mockInit,
+	__mockRenderCanvas: mockRenderCanvas,
 	Application: mockApplication,
 	Assets: { load: mockAssetsLoad }
 } = jest.requireMock<{
 	__mockTextureFrom: jest.Mock
+	__mockInit: jest.Mock
+	__mockRenderCanvas: jest.Mock
 	Application: jest.Mock
 	Assets: { load: jest.Mock }
 }>("pixi.js")
@@ -84,6 +93,28 @@ describe("PixiFrameSequenceOverlay", () => {
 		// Further ticks on the hold frame must not replay the intro.
 		await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 		expect(contentWrapper()).toHaveStyle({ opacity: 1 })
+	})
+
+	it("draws the canvas once per frame and not at all on the hold frame", async () => {
+		render(
+			<PixiFrameSequenceOverlay
+				frameUrls={["a.png", "b.png", "c.png"]}
+				holdImage={1}
+				fps={1000}
+				isVisible
+			>
+				<div data-testid="content">Content</div>
+			</PixiFrameSequenceOverlay>
+		)
+		await waitFor(() =>
+			expect(contentWrapper()).toHaveStyle({ opacity: 1 })
+		)
+		await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
+
+		expect(mockInit).toHaveBeenCalledWith(
+			expect.objectContaining({ autoStart: false })
+		)
+		expect(mockRenderCanvas).toHaveBeenCalledTimes(2)
 	})
 
 	it("plays the outro when the card is hidden and reports completion", async () => {
@@ -165,6 +196,7 @@ const failPixiInit = () => {
 		canvas: document.createElement("canvas"),
 		stage: { addChild: jest.fn() },
 		init: () => Promise.reject(new Error("WebGL unavailable")),
+		render: () => undefined,
 		destroy: () => undefined
 	}))
 }
