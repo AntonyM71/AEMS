@@ -140,20 +140,31 @@ class QueueItem:
     time_remaining: int
 
 
+def _take_latest_message() -> QueueItem | None:
+    """Drain the queue and return only the newest item, discarding stale ones."""
+    latest: QueueItem | None = None
+    while True:
+        try:
+            latest = message_queue.get(block=False)
+        except queue.Empty:
+            return latest
+        message_queue.task_done()
+
+
 def process_message_queue_sync(sio_client: socketio.SimpleClient) -> None:
-    """Process pending messages from the queue using the Socket.IO client."""
-    message: QueueItem | None = None
+    """Send the newest pending timer state; older queued states are dropped.
+
+    Only the latest state matters, so a backlog built up while disconnected is
+    not replayed after reconnecting.
+    """
+    message = _take_latest_message()
+    if message is None:
+        return
     try:
-        message = message_queue.get(block=False)
-        if message is not None:
-            sio_client.emit("timer", asdict(message))
-            message_queue.task_done()
-    except queue.Empty:
-        pass
+        sio_client.emit("timer", asdict(message))
     except Exception:
         logging.exception("Error processing item from queue - Message: %s", message)
-        if message is not None:
-            message_queue.put(message)
+        message_queue.put(message)
         raise
 
 

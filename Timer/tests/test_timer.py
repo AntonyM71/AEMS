@@ -527,3 +527,19 @@ def test_fake_timer_ride_counts_down_then_finishes() -> None:
     assert [m["time_remaining"] for m in messages] == list(range(45, -1, -1))
     assert all(m["status"] == "running" for m in messages[:-1])
     assert messages[-1] == {"status": "finished", "time_remaining": 0}
+
+
+class TestStaleBacklog:
+    def test_only_latest_message_is_emitted(self) -> None:
+        sio_client = MagicMock()
+        for remaining in (40, 39, 38):
+            timer.message_queue.put(
+                timer.QueueItem(status="running", time_remaining=remaining)
+            )
+
+        timer.process_message_queue_sync(sio_client)
+
+        sio_client.emit.assert_called_once_with(
+            "timer", {"status": "running", "time_remaining": 38}
+        )
+        assert timer.message_queue.empty()
