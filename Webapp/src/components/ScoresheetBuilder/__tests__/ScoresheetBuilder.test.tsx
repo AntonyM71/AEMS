@@ -1168,6 +1168,140 @@ describe("ScoresheetMoves", () => {
 			)
 		})
 
+		it("submits only relationships whose bonuses remain after deleting moves", async () => {
+			const submitted: { body?: Record<string, any> } = {}
+			const saved = [
+				{
+					kind: "includes",
+					bonus_name: "Huge",
+					related_bonus_name: "Air"
+				},
+				{
+					kind: "excludes",
+					bonus_name: "Clean",
+					related_bonus_name: "SuperClean"
+				}
+			]
+			useScoresheetHandlers({
+				moves: createTwoMoves(),
+				bonuses: [
+					...relationshipBonuses,
+					...relationshipBonuses
+						.filter((bonus) =>
+							["Clean", "SuperClean"].includes(bonus.name)
+						)
+						.map((bonus) => ({
+							...bonus,
+							id: `${bonus.id}-2`,
+							move_id: "2"
+						}))
+				],
+				onSubmit: (body) => {
+					submitted.body = body
+				}
+			})
+			server.use(
+				http.get("/api/scoresheet/test-id/bonusRelationships", () =>
+					HttpResponse.json(saved)
+				)
+			)
+			renderScoresheet(store)
+			await screen.findByRole("combobox", { name: "Huge includes" })
+
+			fireEvent.doubleClick(screen.getAllByTestId("delete-button")[0])
+			fireEvent.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+
+			await waitFor(() =>
+				expect(submitted.body?.relationships).toEqual([saved[1]])
+			)
+		})
+
+		it("removes all relationships when the last move is deleted", async () => {
+			const submitted = serveRelationships([
+				{
+					kind: "includes",
+					bonus_name: "Huge",
+					related_bonus_name: "Air"
+				}
+			])
+			renderScoresheet(store)
+			await screen.findByRole("combobox", { name: "Huge includes" })
+
+			fireEvent.doubleClick(screen.getByTestId("delete-button"))
+			fireEvent.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+
+			await waitFor(() => {
+				expect(submitted.body?.bonuses).toEqual([])
+				expect(submitted.body?.relationships).toEqual([])
+			})
+		})
+
+		it("does not offer or submit previous sheet relationships while the current sheet loads or fails", async () => {
+			let release!: () => void
+			const pending = new Promise<void>((resolve) => {
+				release = resolve
+			})
+			const submitted: { body?: Record<string, any> } = {}
+			useScoresheetHandlers({
+				bonuses: relationshipBonuses,
+				onSubmit: (body) => {
+					submitted.body = body
+				}
+			})
+			server.use(
+				http.get(
+					"/api/scoresheet/:id/bonusRelationships",
+					async ({ params }) => {
+						if (params.id === "test-id") {
+							return HttpResponse.json([
+								{
+									kind: "includes",
+									bonus_name: "Huge",
+									related_bonus_name: "Air"
+								}
+							])
+						}
+						await pending
+
+						return HttpResponse.error()
+					}
+				)
+			)
+			const { rerender } = renderWithProviders(
+				<ScoresheetMoves selectedScoresheet="test-id" />,
+				{ store }
+			)
+			expect(
+				await screen.findByRole("combobox", { name: "Huge includes" })
+			).toHaveTextContent("Air")
+			rerender(<ScoresheetMoves selectedScoresheet="second" />)
+			await waitFor(() =>
+				expect(
+					screen.queryByRole("combobox", { name: "Huge includes" })
+				).not.toBeInTheDocument()
+			)
+			fireEvent.click(
+				screen.getByRole("button", { name: "Update Scoresheet" })
+			)
+			await waitFor(() => expect(submitted.body).toBeDefined())
+			expect(submitted.body).not.toHaveProperty("relationships")
+			act(() => {
+				release()
+			})
+			expect(
+				await screen.findByText(
+					/Bonus relationships could not be loaded/
+				)
+			).toBeInTheDocument()
+			expect(
+				screen.queryByRole("combobox", { name: "Huge includes" })
+			).not.toBeInTheDocument()
+		})
+
 		it("shows the server's reason when it rejects the relationships", async () => {
 			serveRelationships([])
 			server.use(

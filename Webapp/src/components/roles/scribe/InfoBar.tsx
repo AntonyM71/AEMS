@@ -54,14 +54,13 @@ export const InfoBar = ({
 	const [open, setOpen] = React.useState(false)
 
 	const scoredMoves = useSelector(getScoredMoves)
-	const { data: availableBonuses } = useGetManyAvailablebonusesGetQuery(
-		{
-			sheetIdList: [paddlerInfo.scoresheet]
-		},
-		{ refetchOnReconnect: true }
-	)
-	// Loaded with the bonuses, so a tap on a just-scored move already applies
-	// them. A failed load means no relationships, never a blocked screen.
+	const { currentData: availableBonuses } =
+		useGetManyAvailablebonusesGetQuery(
+			{
+				sheetIdList: [paddlerInfo.scoresheet]
+			},
+			{ refetchOnReconnect: true }
+		)
 	const bonusRelationships =
 		useGetBonusRelationshipsScoresheetScoresheetIdBonusRelationshipsGetQuery(
 			{ scoresheetId: paddlerInfo.scoresheet },
@@ -133,15 +132,25 @@ export const InfoBar = ({
 					<Skeleton sx={{ width: "100%", height: "100%" }} />
 				) : (
 					<Grid size={12}>
+						{bonusRelationships.isError &&
+							!bonusRelationships.currentData && (
+								<Button
+									onClick={() =>
+										void bonusRelationships.refetch()
+									}
+								>
+									Retry loading bonus relationships
+								</Button>
+							)}
 						<ScoredMoveList
 							scoredMoves={scoredMoves}
 							availableMoves={availableMoves}
 							availableBonuses={
-								bonusRelationships.isLoading
+								!bonusRelationships.currentData
 									? undefined
 									: availableBonuses
 							}
-							bonusRelationships={bonusRelationships.data}
+							bonusRelationships={bonusRelationships.currentData}
 							isRunLocked={isRunLocked}
 						/>
 					</Grid>

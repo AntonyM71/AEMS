@@ -37,17 +37,69 @@ const useBonusRelationships = (selectedScoresheet: string) => {
 			{ scoresheetId: selectedScoresheet },
 			{ refetchOnMountOrArgChange: true, skip: !selectedScoresheet }
 		)
-	const [relationships, setRelationships] = useState<
-		PydanticBonusRelationship[]
-	>([])
+	const [draft, setDraft] = useState<{
+		sheet: string
+		source: PydanticBonusRelationship[] | undefined
+		relationships: PydanticBonusRelationship[]
+	}>({ sheet: "", source: undefined, relationships: [] })
 	useEffect(() => {
-		setRelationships(saved.data ?? [])
-	}, [saved.data])
+		setDraft({
+			sheet: selectedScoresheet,
+			source: saved.currentData,
+			relationships: saved.currentData ?? []
+		})
+	}, [selectedScoresheet, saved.currentData])
 
+	const ready =
+		saved.currentData !== undefined &&
+		draft.sheet === selectedScoresheet &&
+		draft.source === saved.currentData
+	const relationships = ready ? draft.relationships : []
+	const setRelationships = (next: PydanticBonusRelationship[]) =>
+		setDraft((current) => ({ ...current, relationships: next }))
 	const hasUnsavedRelationships =
-		relationshipsKey(relationships) !== relationshipsKey(saved.data ?? [])
+		ready &&
+		relationshipsKey(relationships) !==
+			relationshipsKey(saved.currentData ?? [])
 
-	return { saved, relationships, setRelationships, hasUnsavedRelationships }
+	return {
+		saved,
+		relationships,
+		setRelationships,
+		hasUnsavedRelationships,
+		ready,
+		failed: saved.isError && !saved.currentData
+	}
+}
+
+const RelationshipEditor = ({
+	ready,
+	failed,
+	bonusNames,
+	relationships,
+	setRelationships
+}: {
+	ready: boolean
+	failed: boolean
+	bonusNames: string[]
+	relationships: PydanticBonusRelationship[]
+	setRelationships: (relationships: PydanticBonusRelationship[]) => void
+}) => {
+	if (ready) {
+		return (
+			<BonusRelationships
+				bonusNames={bonusNames}
+				relationships={relationships}
+				setRelationships={setRelationships}
+			/>
+		)
+	}
+
+	return failed ? (
+		<Alert severity="warning">
+			Bonus relationships could not be loaded and cannot be edited.
+		</Alert>
+	) : null
 }
 
 // A 422 is a rejected relationship set, and its `detail` says why.
@@ -126,7 +178,9 @@ export const ScoresheetMoves = ({
 		saved: savedRelationships,
 		relationships,
 		setRelationships,
-		hasUnsavedRelationships
+		hasUnsavedRelationships,
+		ready: relationshipsReady,
+		failed: relationshipsFailed
 	} = useBonusRelationships(selectedScoresheet)
 
 	const bonusInfo = useGetManyAvailablebonusesGetQuery(
@@ -333,6 +387,7 @@ export const ScoresheetMoves = ({
 	const [updateScoresheetMoves] =
 		useAddUpdateScoresheetAddUpdateScoresheetScoresheetIdPostMutation()
 	const submitDataToDB = async () => {
+		const bonusNames = new Set(newBonusInfo.map((bonus) => bonus.name))
 		try {
 			await updateScoresheetMoves({
 				scoresheetId: selectedScoresheet,
@@ -345,8 +400,12 @@ export const ScoresheetMoves = ({
 					uses_mystery_multiplier: scoresheets.isSuccess
 						? usesMultiplier
 						: undefined,
-					relationships: savedRelationships.isSuccess
-						? relationships
+					relationships: relationshipsReady
+						? relationships.filter(
+								(r) =>
+									bonusNames.has(r.bonus_name) &&
+									bonusNames.has(r.related_bonus_name)
+						  )
 						: undefined
 				}
 			}).unwrap()
@@ -411,7 +470,9 @@ export const ScoresheetMoves = ({
 				/>
 			))}
 			<AddNewMove bonuses={uniqueBonusNamesList} addMove={addNewMove} />
-			<BonusRelationships
+			<RelationshipEditor
+				ready={relationshipsReady}
+				failed={relationshipsFailed}
 				bonusNames={uniqueBonusNamesList}
 				relationships={relationships}
 				setRelationships={setRelationships}
