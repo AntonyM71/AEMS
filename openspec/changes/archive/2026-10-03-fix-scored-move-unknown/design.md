@@ -9,7 +9,7 @@ See proposal.md, Why. Current state:
 - `setupListeners` is never called, and no query opts in to `refetchOnReconnect`. A query that has failed stays failed until the page is refreshed. The `retry` wrapper in `emptyApi.ts` retries 5 times in prod and not at all elsewhere.
 - Scoresheet-level data the parents already have:
   - Scribe: `Scribe.tsx` fetches moves by `sheetIdList` and passes them to `InfoBar` as `availableMoves`. `CurrentScoreCalculation` in `InfoBar.tsx` fetches bonuses by `sheetIdList`.
-  - Head judge: `headJudge.tsx` and `JudgeCard.tsx` both fetch moves and bonuses by `sheetIdList`, so they share the same cache entries. `JudgeCard` renders a `Skeleton` until both queries succeed.
+  - Chief judge: `chiefJudge.tsx` and `JudgeCard.tsx` both fetch moves and bonuses by `sheetIdList`, so they share the same cache entries. `JudgeCard` renders a `Skeleton` until both queries succeed.
 
 ## Goals / Non-Goals
 

@@ -58,6 +58,9 @@ export const handlers = [
 		])
 	),
 	echoPost("/api/scoresheet"),
+	http.get("/api/scoresheet/:scoresheetId/bonusRelationships", () =>
+		HttpResponse.json([])
+	),
 	http.get("/api/availablemoves", ({ request }) => {
 		const url = new URL(request.url)
 		const idList = url.searchParams.get("idList")?.split(",")

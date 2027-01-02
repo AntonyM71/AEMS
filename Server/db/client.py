@@ -14,7 +14,9 @@ session = None
 def setup_database() -> None:
     global engine, session
     if engine is None:
-        engine = create_engine(settings.connection_string)
+        # pool_pre_ping discards connections killed by a Postgres restart
+        # instead of failing the first request that checks one out.
+        engine = create_engine(settings.connection_string, pool_pre_ping=True)
         session = sessionmaker(engine)
 
 

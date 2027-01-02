@@ -9,7 +9,7 @@ import { scoringInitialState } from "../../../../redux/atoms/scoring"
 import { renderWithProviders } from "../../../../testUtils"
 import Scribe from "../Scribe"
 
-jest.mock("../../headJudge/WebSocketConnections")
+jest.mock("../../chiefJudge/WebSocketConnections")
 
 const move = {
 	id: "test-move-1",
@@ -166,7 +166,7 @@ describe("Scribe", () => {
 		renderScribe()
 
 		expect(
-			await screen.findByText("Run has been locked by head judge")
+			await screen.findByText("Run has been locked by chief judge")
 		).toBeInTheDocument()
 		expect(screen.getByTestId("button-test-move-1-l")).toBeDisabled()
 

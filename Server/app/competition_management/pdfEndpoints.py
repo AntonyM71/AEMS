@@ -175,7 +175,7 @@ def phase_pdf_header(
         pdf.cell(
             0,
             10,
-            text="Bold scores confirmed by head judge, italic are not.",
+            text="Bold scores confirmed by chief judge, italic are not.",
             align="R",
             new_x="LMARGIN",
             new_y="NEXT",
@@ -205,7 +205,7 @@ def draw_signature_block(pdf: FPDF, signature: bytes | None) -> None:
     pdf.set_xy(left, rule_y)
     pdf.set_font(style="", size=12)
     today = date.today()
-    pdf.cell(_SIGNATURE_BLOCK_WIDTH_MM / 2, _SIGNATURE_LABEL_HEIGHT_MM, "Head Judge")
+    pdf.cell(_SIGNATURE_BLOCK_WIDTH_MM / 2, _SIGNATURE_LABEL_HEIGHT_MM, "Chief Judge")
     pdf.cell(
         _SIGNATURE_BLOCK_WIDTH_MM / 2,
         _SIGNATURE_LABEL_HEIGHT_MM,
@@ -439,7 +439,7 @@ def phase_pdf(
     signed: bool = False,
     db: Session = Depends(get_transaction_session),
 ) -> Response:
-    """With `signed`, the PDF ends with a head judge signature block."""
+    """With `signed`, the PDF ends with a chief judge signature block."""
     try:
         phase_scores = calculate_phase_scores(phase_id=phase_id, db=db)
         phase_metadata = db.query(Phase).filter(Phase.id == phase_id).one()

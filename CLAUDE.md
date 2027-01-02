@@ -37,13 +37,14 @@ uv venv && source .venv/bin/activate && uv sync   # first-time setup
 alembic upgrade head                              # apply migrations (REQUIRED before tests or running)
 uvicorn main:socket_app --reload                         # run dev server (http://localhost:8000, docs at /docs)
 uv run python -m pytest                           # run all backend tests
+uv run python -m pytest -q --no-cov               # same tests, short output (agents: prefer this)
 uv run python -m pytest path/to/test.py::test_fn # run a single test
 uv run ruff check .                               # lint
 uv run ruff format .                              # format
 alembic revision --autogenerate -m "message"      # create a migration after model changes
 python -m scripts.seed_scoresheets               # seed default scoresheets
 ```
-`alembic upgrade head` **must** be run before backend tests or starting the server. Ruff line length is 88; enabled rule sets include ANN (type annotations required), N (naming), UP, B, EM, TRY, PD, ERA (commented-out code). `pytest` runs with coverage by default (`--cov`).
+`alembic upgrade head` **must** be run before backend tests or starting the server. Ruff line length is 88; enabled rule sets include ANN (type annotations required), N (naming), UP, B, EM, TRY, PD, ERA (commented-out code), C901 (McCabe complexity, max 7). `pytest` runs with coverage by default (`--cov`).
 
 ### Webapp (run from [Webapp/](Webapp/))
 ```bash
@@ -51,6 +52,7 @@ npm install
 npm start                    # next dev (http://localhost:3000)
 npm run build                # next build
 npm test                     # jest
+npm test -- --silent --coverage=false   # same tests, short output (agents: prefer this; drop --silent to see console output)
 npm test -- path/to/file     # run a single test file
 npx jest -t "test name"      # run tests matching a name
 npm run tsc                  # type-check
@@ -112,6 +114,8 @@ Unit tests are appropriate for: common utilities, key business logic (scoring al
 ## Coding Standards
 
 Style and design rules for implementers and reviewers — functional-first design, comments and docstrings, ADR content — are in [CODING_STANDARDS.md](CODING_STANDARDS.md). Reviewers enforce them.
+
+Before changing anything users see in the Webapp, read [DESIGN.md](DESIGN.md): what each screen is for, what the colours mean, and the rules for touch targets and theming.
 
 ## Spec-Driven Development (OpenSpec)
 

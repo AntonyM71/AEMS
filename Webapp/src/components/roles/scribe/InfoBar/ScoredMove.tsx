@@ -9,7 +9,10 @@ import {
 	updateScoredBonuses,
 	updateScoredMoves
 } from "../../../../redux/atoms/scoring"
-import { AvailableBonusesResponse } from "../../../../redux/services/aemsApi"
+import {
+	AvailableBonusesResponse,
+	PydanticBonusRelationship
+} from "../../../../redux/services/aemsApi"
 import { sortBonuses } from "../../../ScoresheetBuilder/ScoresheetBuilder"
 import { BonusChip } from "../BonusChip"
 import { MAX_TIMED_SECONDS } from "../MoveCard"
@@ -26,6 +29,7 @@ interface ScoredMovePropsType {
 	scoredBonuses: scoredBonusType[]
 	availableMoves: movesType[]
 	availableBonuses: AvailableBonusType[]
+	bonusRelationships?: PydanticBonusRelationship[]
 	chipActionsDisabled?: boolean
 	isTimedInstanceCounted?: boolean
 }
@@ -141,6 +145,7 @@ const ScoredMove = React.memo(
 		scoredBonuses,
 		availableMoves,
 		availableBonuses,
+		bonusRelationships = [],
 		chipActionsDisabled = false,
 		isTimedInstanceCounted = true
 	}: ScoredMovePropsType) => {
@@ -196,6 +201,8 @@ const ScoredMove = React.memo(
 								updateScoredMoveBonuses={
 									updateScoredMoveBonuses
 								}
+								moveBonuses={scoredMoveAvailableBonuses}
+								relationships={bonusRelationships}
 							/>
 						))}
 				</TimedScoredMove>
@@ -253,6 +260,8 @@ const ScoredMove = React.memo(
 								updateScoredMoveBonuses={
 									updateScoredMoveBonuses
 								}
+								moveBonuses={scoredMoveAvailableBonuses}
+								relationships={bonusRelationships}
 							/>
 						))}
 					</Grid>

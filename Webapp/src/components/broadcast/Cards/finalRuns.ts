@@ -1,6 +1,6 @@
 import { RunScores } from "../../../redux/services/aemsApi"
 
-/** The runs the head judge has locked or marked did-not-start, in run order.
+/** The runs the chief judge has locked or marked did-not-start, in run order.
  * Only these go to air, so a half-scored run never shows. */
 export const lockedOrDnsOnly = (runScores: RunScores[]): RunScores[] =>
 	runScores

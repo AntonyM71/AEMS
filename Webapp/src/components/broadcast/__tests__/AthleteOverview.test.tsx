@@ -8,7 +8,7 @@ import { defaultOverlayControllerState } from "../../Interfaces"
 import { AthleteOverview } from "../Cards/AthleteOverview"
 import { lightTheme } from "../overlayTheme"
 
-jest.mock("../../roles/headJudge/WebSocketConnections")
+jest.mock("../../roles/chiefJudge/WebSocketConnections")
 
 const athlete = {
 	id: "athlete-1",
@@ -218,7 +218,7 @@ describe("AthleteOverview", () => {
 		expect(await screen.findByText("207.00")).toBeInTheDocument()
 	})
 
-	it("shows a run the moment the head judge locks it", async () => {
+	it("shows a run the moment the chief judge locks it", async () => {
 		let run2Locked = false
 		server.use(
 			http.get("/api/getPhaseScores/:phaseId", () =>

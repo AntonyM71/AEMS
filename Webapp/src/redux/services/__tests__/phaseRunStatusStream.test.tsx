@@ -3,7 +3,7 @@ import { socketHub } from "../../../mocks/socketHub"
 import { renderWithProviders } from "../../../testUtils"
 import { usePhaseRunStatusStreamQuery } from "../streamingApi"
 
-jest.mock("../../../components/roles/headJudge/WebSocketConnections")
+jest.mock("../../../components/roles/chiefJudge/WebSocketConnections")
 
 const Listener = () => {
 	const { data } = usePhaseRunStatusStreamQuery({ phaseId: "phase-1" })

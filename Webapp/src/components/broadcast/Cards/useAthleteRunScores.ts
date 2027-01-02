@@ -37,7 +37,7 @@ const useRefetchOnRunStatus = (
 
 /** One entry per run in the athlete's phase (1-based), labelled "340.00",
  * "DNS", or "-" until the run is final, and their total over final runs, or
- * "DNS" once every run is. A run stays off air until the head judge locks it
+ * "DNS" once every run is. A run stays off air until the chief judge locks it
  * or marks it did-not-start, so a half-scored run never shows. */
 export const useAthleteRunScores = (
 	heatId: string,

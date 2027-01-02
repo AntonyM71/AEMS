@@ -12,7 +12,7 @@ The phase results table SHALL show, for each run in the phase, the run's score t
 - **THEN** that run's cell shows "0.00"
 
 #### Scenario: Locked run with no scored moves
-- **WHEN** the head judge locks an athlete's run that no judge recorded a move for
+- **WHEN** the chief judge locks an athlete's run that no judge recorded a move for
 - **THEN** that run's cell shows "0.00"
 
 ## MODIFIED Requirements

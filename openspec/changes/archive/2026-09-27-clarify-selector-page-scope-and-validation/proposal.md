@@ -6,7 +6,7 @@ A code review of the SelectorPanel refactor (PR #489) found that `competition-ma
 
 ## What Changes
 
-- Document that inline add/edit controls for events, phases, and heats are shown only on the Admin page; the Judging, Head Judge, Scribe, and heat-PDF-generation pages render the same selectors in a select-only mode with no add/edit controls.
+- Document that inline add/edit controls for events, phases, and heats are shown only on the Admin page; the Judging, Chief Judge, Scribe, and heat-PDF-generation pages render the same selectors in a select-only mode with no add/edit controls.
 - Make explicit every validation rule that gates the Add/Edit Phase form's submit button (name, event, judge count, run count, scoresheet), not just the scoring-run-count rule already documented.
 - Add the missing "selecting a different event clears phase and heat" scenario, completing a scenario whose title already promised it.
 - Reformat the affected scenarios as Given/When/Then, since page/role context (which page you're on) now determines the outcome, and the spec's existing When/Then style has no way to state that precondition.
@@ -24,4 +24,4 @@ None.
 ## Impact
 
 - Spec-only change: `openspec/specs/competition-management/spec.md`.
-- No code changes. The behavior described already exists in `Webapp/src/pages/Admin.tsx`, `Webapp/src/components/roles/JudgingPage.tsx`, `Webapp/src/components/roles/headJudge/headJudge.tsx`, `Webapp/src/components/roles/scribe/InfoBar.tsx`, `Webapp/src/components/competition/MakeHeatPDFs.tsx`, and `Webapp/src/components/competition/{PhaseSelector,EventSelector}.tsx`.
+- No code changes. The behavior described already exists in `Webapp/src/pages/Admin.tsx`, `Webapp/src/components/roles/JudgingPage.tsx`, `Webapp/src/components/roles/chiefJudge/chiefJudge.tsx`, `Webapp/src/components/roles/scribe/InfoBar.tsx`, `Webapp/src/components/competition/MakeHeatPDFs.tsx`, and `Webapp/src/components/competition/{PhaseSelector,EventSelector}.tsx`.

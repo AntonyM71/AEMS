@@ -163,7 +163,7 @@ sessions and cannot show that rows actually moved.
       process on port 8001 plus real Redis pub-sub (this session ran one server with
       `REDIS_URL=memory`), and two `websocket.spec.ts` cases time out waiting for a live UI
       update following a judge-score broadcast, in code this change's diff never touches
-      (`customScoringEndpoints.py`, `scoring_logic.py`, the Scribe/HeadJudge components) —
+      (`customScoringEndpoints.py`, `scoring_logic.py`, the Scribe/ChiefJudge components) —
       reported here by name rather than silently set aside, per this session's own verification
       discipline, though not re-verified against a from-scratch `main` checkout
 

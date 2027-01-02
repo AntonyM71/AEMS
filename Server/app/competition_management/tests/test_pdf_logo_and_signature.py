@@ -260,9 +260,9 @@ def test_a_signed_pdf_ends_with_the_stored_signature(
     texts = text_tops_mm(last_page)
     (signature,) = image_placements_mm(last_page)
     _, signature_top, _, signature_height = signature
-    assert "Head Judge" in texts
+    assert "Chief Judge" in texts
     assert today_label() in texts
-    assert signature_top + signature_height < texts["Head Judge"]
+    assert signature_top + signature_height < texts["Chief Judge"]
 
 
 def test_a_signed_pdf_without_a_stored_signature_leaves_a_line_to_sign(
@@ -271,7 +271,7 @@ def test_a_signed_pdf_without_a_stored_signature_leaves_a_line_to_sign(
     pdf = render_phase_pdf(db, competition, signed=True)
 
     texts = text_tops_mm(page_contents(pdf)[-1])
-    assert "Head Judge" in texts
+    assert "Chief Judge" in texts
     assert today_label() in texts
     assert b"/Subtype /Image" not in pdf
 
@@ -285,15 +285,15 @@ def test_an_unsigned_pdf_has_no_signature_block(
 
     assert b"/Subtype /Image" not in pdf
     for page in page_contents(pdf):
-        assert "Head Judge" not in text_tops_mm(page)
+        assert "Chief Judge" not in text_tops_mm(page)
 
 
-def test_signing_does_not_wait_for_the_head_judge_to_confirm_runs(
+def test_signing_does_not_wait_for_the_chief_judge_to_confirm_runs(
     db: MagicMock, competition: MagicMock
 ) -> None:
     unconfirmed_phase = render_phase_pdf(db, competition, athletes=3, signed=True)
 
-    assert "Head Judge" in text_tops_mm(page_contents(unconfirmed_phase)[-1])
+    assert "Chief Judge" in text_tops_mm(page_contents(unconfirmed_phase)[-1])
 
 
 @pytest.mark.parametrize("athletes", range(15, 30))
@@ -311,7 +311,7 @@ def test_the_signature_block_is_never_split_across_pages(
 
     texts = text_tops_mm(last_page)
     assert len(image_placements_mm(last_page)) == 1
-    assert texts["Head Judge"] < A4_LANDSCAPE_MM[1] - 15
+    assert texts["Chief Judge"] < A4_LANDSCAPE_MM[1] - 15
 
 
 def test_a_long_title_shrinks_to_stay_clear_of_the_logo(

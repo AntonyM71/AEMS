@@ -11,7 +11,7 @@ import {
 } from "../../../redux/services/streamingApi"
 import { judgeRunScores } from "../../../utils/judgeRunScores"
 import { OverlayControlState } from "../../Interfaces"
-import { FinalScore } from "../../roles/headJudge/FinalScore"
+import { FinalScore } from "../../roles/chiefJudge/FinalScore"
 import { AvailableBonusType } from "../../roles/scribe/InfoBar/ScoredMove"
 import { movesType } from "../../roles/scribe/Interfaces"
 /** Every judge's live score for the selected athlete's run, with its locked

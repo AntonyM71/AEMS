@@ -89,7 +89,7 @@ export const PhaseScoreTable = () => {
 											}
 										/>
 									}
-									label="Signed by head judge"
+									label="Signed by chief judge"
 								/>
 								<Button
 									variant="contained"

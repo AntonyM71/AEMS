@@ -29,7 +29,7 @@ The webapp reaches the API through nginx at `/api/`. `nginx.conf` does not set
 - No change to the bytes of any existing PDF when no logo is stored and the switch is off.
 
 **Non-Goals:**
-- Storing a head judge's name, or any per-phase or per-event images.
+- Storing a chief judge's name, or any per-phase or per-event images.
 - Resizing, cropping, or recompressing uploads. The image prints as uploaded, scaled.
 - Authentication. The signature has the same open trust model as the rest of AEMS.
 
@@ -111,7 +111,7 @@ The block is right-aligned, 70 mm wide, and about 30 mm tall:
 - the signature image, at most 20 mm tall, or empty space of the same height when none is
   stored
 - a horizontal rule
-- "Head Judge" on the left and today's date (`12 Oct 2026` style, server local time) on the
+- "Chief Judge" on the left and today's date (`12 Oct 2026` style, server local time) on the
   right, in the body font
 
 It starts 8 mm below the table. Before drawing, `pdf.will_page_break(block_height)` decides
@@ -124,7 +124,7 @@ the header, logo included, still draws.
 ### Webapp
 
 **Admin page.** A new "Competition Logo and Signature" accordion holds a competition-only
-`SelectorDisplay` and a `CompetitionImages` component with two cards, Logo and Head Judge
+`SelectorDisplay` and a `CompetitionImages` component with two cards, Logo and Chief Judge
 Signature. Each card has:
 
 - an `<img>` preview, shown only when the `GET` succeeds
@@ -136,7 +136,7 @@ multipart hook, or axios otherwise, as `UploadCsv` does. The preview `src` carri
 counter that increments after each upload or delete, so the browser does not show a cached
 image. A server `4xx` message shows in an `Alert`.
 
-**PhaseScoreTable.** A MUI `Switch` labelled "Signed by head judge" sits next to "Create
+**PhaseScoreTable.** A MUI `Switch` labelled "Signed by chief judge" sits next to "Create
 PDF", held in component state (default off). `downloadFile` appends `?signed=true` when it
 is on. The component appears on both the Admin and Score pages, so both get the switch.
 
@@ -148,7 +148,7 @@ is on. The component appears on both the Admin and Score pages, so both get the 
     competition.
   - PDF tests build documents with `pdf.set_compression(False)` so the output can be
     searched as bytes. They count `/Subtype /Image` objects to show the logo is present or
-    absent, and look for `Head Judge` with the switch on and off. A real Pillow-generated
+    absent, and look for `Chief Judge` with the switch on and off. A real Pillow-generated
     PNG is the fixture.
 - **Webapp:**
   - An MSW-backed test that turning the switch on makes the download request carry
@@ -162,7 +162,7 @@ is on. The component appears on both the Admin and Score pages, so both get the 
   fpdf2 embeds it once per document, which keeps a multi-page PDF from growing per page. A
   generous cap was a deliberate choice. Resizing on upload can come later if PDFs get
   unwieldy.
-- [Anyone on the venue network can replace the head judge's signature] → This is the
+- [Anyone on the venue network can replace the chief judge's signature] → This is the
   accepted trust model for AEMS, stated in the proposal. The switch is off by default, so a
   signature never appears on a PDF unless someone asks for it.
 - [A CMYK or progressive JPEG that fpdf2 cannot embed would make every PDF for that

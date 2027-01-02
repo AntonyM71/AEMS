@@ -1,6 +1,8 @@
 import Chip from "@mui/material/Chip"
 import Grid from "@mui/material/Grid2"
 import { v4 as uuidv4 } from "uuid"
+import { PydanticBonusRelationship } from "../../../redux/services/aemsApi"
+import { scoreBonusWithRelationships } from "../../../utils/bonusRelationships"
 import { AvailableBonusType } from "./InfoBar/ScoredMove"
 import { scoredBonusType, scoredMovesType } from "./Interfaces"
 export const BonusChip = ({
@@ -8,7 +10,9 @@ export const BonusChip = ({
 	scoredMoveBonuses,
 	scoredMove,
 	chipActionsDisabled,
-	updateScoredMoveBonuses
+	updateScoredMoveBonuses,
+	moveBonuses = [availableBonus],
+	relationships = []
 }: BonusChipProps) => {
 	const filteredBonuses = scoredMoveBonuses.find(
 		(b) => b.bonusId === availableBonus.id && b.moveId === scoredMove.id
@@ -42,14 +46,19 @@ export const BonusChip = ({
 					)
 				)
 			} else {
-				updateScoredMoveBonuses([
-					...scoredMoveBonuses,
-					{
-						id: uuidv4(),
-						moveId: scoredMove.id,
-						bonusId: availableBonus.id
-					}
-				])
+				updateScoredMoveBonuses(
+					scoreBonusWithRelationships(
+						availableBonus,
+						moveBonuses,
+						scoredMoveBonuses,
+						relationships,
+						(bonusId) => ({
+							id: uuidv4(),
+							moveId: scoredMove.id,
+							bonusId
+						})
+					)
+				)
 			}
 		}
 	}
@@ -88,4 +97,6 @@ export interface BonusChipProps {
 	scoredMove: scoredMovesType
 	chipActionsDisabled: boolean
 	updateScoredMoveBonuses: (newMoveBonusList: scoredBonusType[]) => void
+	moveBonuses?: AvailableBonusType[]
+	relationships?: PydanticBonusRelationship[]
 }

@@ -35,7 +35,7 @@ See `proposal.md` for the failure modes. Five facts shape the approach:
 - Changing the retry policy in `emptyApi.ts`. Retries become useful again: one can no longer
   corrupt anything, and a retry of a genuinely dropped final write still lands while nothing
   newer has arrived.
-- Ordering run-status messages. Uniqueness makes them idempotent, which suffices for head
+- Ordering run-status messages. Uniqueness makes them idempotent, which suffices for chief
   judge actions at human pace.
 
 ## Decisions
@@ -90,7 +90,7 @@ The watermark needs its own table rather than a column on `runStatus`. A run sta
 without the judge, so one shared watermark would reject a judge's submission whenever another
 judge's landed first, and adding the judge to `runStatus` would contradict the uniqueness this
 change adds and feed duplicate rows to `_score_for_missing_athlete`. Run status rows also
-appear only once the head judge locks or marks a run, which is after the scoring they would
+appear only once the chief judge locks or marks a run, which is after the scoring they would
 have to order. ADR010 option 7 records this.
 
 ### Run status gets a unique constraint and an upsert
@@ -116,7 +116,7 @@ so both answer `409` and neither is retried.
   day against a session lasting hours. Re-reading the header on every response would erase even
   that, at the cost of touching the base query. Defer until measured.
 - **The duplicate-resolution migration destroys rows** → Duplicate run statuses are the bug,
-  and the head judge's screen can reconstruct them. Where duplicates disagree the migration
+  and the chief judge's screen can reconstruct them. Where duplicates disagree the migration
   keeps the row with `locked` set, since locking is the action with consequences, and logs what
   it removed.
 - **A mocked session hides the SQL semantics** → Whether the conditional upsert really rejects
